@@ -150,6 +150,21 @@ internal static class Checks
             return reply;
         },selected,blank);
         Assert(probeCalls==3,"preparation issues no staging or commit commands");
+        var staged = new System.Collections.Generic.List<byte>();
+        BlankTrial.StageBaseline(delegate(byte[] request) {
+            if (request[3]!=0x14 || request.Length!=12+request[10] ||
+                request[5]!=request.Length-8 || request[11]!=0 ||
+                (request[8] | request[9]<<8)!=staged.Count)
+                throw new Exception("Unexpected staging command");
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },blank);
+        Assert(staged.Count==454 && staged.Skip(2).Take(7).SequenceEqual(selected.Skip(17).Take(7)) &&
+            staged.Skip(13).Take(4).SequenceEqual(blank.Skip(16).Take(4)) &&
+            staged.Skip(17).Take(4).SequenceEqual(blank.Skip(16).Take(4)) &&
+            staged.Skip(21).Take(3).SequenceEqual(new byte[]{1,6,4}) &&
+            staged.Skip(24).Take(4).SequenceEqual(blank.Skip(24).Take(4)) &&
+            staged.Skip(28).All(b=>b==0),"baseline-only staging preserves page 04 and page 06");
         selected[17]=7;
         try { BlankTrial.ProbePreparation(cmd => {throw new Exception("Unexpected transfer");},selected,blank);
               throw new Exception("Tag swap accepted"); }

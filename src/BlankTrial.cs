@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 
+internal enum TrialStep { Compare, Prepare, Stage }
+
 internal static class BlankTrial
 {
     // A conservative profile for the first experiment. Unrecognized contents
@@ -48,7 +50,45 @@ internal static class BlankTrial
         finally { Array.Clear(reply,0,reply.Length); }
     }
 
-    internal static int Check(Func<byte[],byte[]> exchange, bool probePreparation = false)
+    // Transfer a baseline-only record to the controller. No tag commit command.
+    internal static void StageBaseline(Func<byte[],byte[]> exchange, byte[] image)
+    {
+        if (CheckProfile(image) != "pass") throw new InvalidDataException("Expected blank trial profile.");
+        const int targetPage = 6;
+        byte[] stage = new byte[454];
+        stage[0] = 0xd0;
+        stage[1] = 7;
+        Array.Copy(image,0,stage,2,3);
+        Array.Copy(image,4,stage,5,4);
+        // Experimental header. Both page-04 fields carry its original bytes.
+        stage[11] = 1;
+        stage[12] = 4;
+        Array.Copy(image,16,stage,13,4);
+        Array.Copy(image,16,stage,17,4);
+        stage[21] = 1;
+        stage[22] = targetPage;
+        stage[23] = 4;
+        Array.Copy(image,targetPage*4,stage,24,4);
+        try
+        {
+            for (int offset=0; offset<stage.Length;)
+            {
+                int count=Math.Min(76,stage.Length-offset);
+                byte[] request=new byte[12+count];
+                request[0]=1; request[1]=0x91; request[3]=0x14; request[5]=(byte)(4+count);
+                request[8]=(byte)offset; request[9]=(byte)(offset >> 8);
+                request[10]=(byte)count;
+                Array.Copy(stage,offset,request,12,count);
+                Program.Log("command=stage_baseline offset=" + offset + " count=" + count);
+                try { TagReader.Command(exchange,request); }
+                finally { Array.Clear(request,0,request.Length); }
+                offset+=count;
+            }
+        }
+        finally { Array.Clear(stage,0,stage.Length); }
+    }
+
+    internal static int Check(Func<byte[],byte[]> exchange, TrialStep step = TrialStep.Compare)
     {
         byte[] first = null;
         try
@@ -64,9 +104,12 @@ internal static class BlankTrial
                     else if (!first.SequenceEqual(image)) throw new InvalidDataException("Tag or contents changed between scans.");
                 });
                 if (result != 0) return result;
-                if (probePreparation && pass == 1)
+                if (step != TrialStep.Compare && pass == 1)
                 {
-                    result = Discovery.Run(exchange,onDetected: tag => ProbePreparation(exchange,tag,first));
+                    result = Discovery.Run(exchange,onDetected: tag => {
+                        ProbePreparation(exchange,tag,first);
+                        if (step == TrialStep.Stage) StageBaseline(exchange,first);
+                    });
                     if (result != 0) return result;
                 }
             }
