@@ -24,10 +24,14 @@ internal static class Program
     }
     internal static int Main(string[] args)
     {
+        return Run(args,false);
+    }
+    internal static int Run(string[] args,bool ccConfirmed)
+    {
         if (args.Length == 3 && args[0] == "verify")
             return AmiiboPlan.VerifyFiles(args[1],args[2]);
         if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
-        bool prepare=args.Length==3 && new[]{"prepare","trial-user-area","console-check","restore-user-area"}.Contains(args[0]);
+        bool prepare=args.Length==3 && (new[]{"prepare","trial-user-area","console-check","restore-user-area","cc-recover"}.Contains(args[0]) || (ccConfirmed && args[0]=="cc-trial"));
         if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","ble-scan"}.Contains(args[0])))
         {
             Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | ble-scan | trial-user-area <keys> <dump> | prepare <keys> <dump> | verify <keys> <dump> [trusted-amiitool.exe]");
@@ -54,6 +58,8 @@ internal static class Program
                 switch (args[0])
                 {
                     case "trial-user-area": return UserAreaTrial.Run(usb.Exchange,args[1],args[2]);
+                    case "cc-trial": return CcTrial.Run(usb.Exchange,args[1],args[2],false);
+                    case "cc-recover": return CcTrial.Run(usb.Exchange,args[1],args[2],true);
                     case "console-check": return UserAreaTrial.Run(usb.Exchange,args[1],args[2],checkpoint:true);
                     case "restore-user-area": return UserAreaTrial.Run(usb.Exchange,args[1],args[2],restoreOnly:true);
                     case "prepare": return AmiiboPlan.Prepare(usb.Exchange,args[1],args[2]);

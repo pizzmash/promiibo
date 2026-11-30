@@ -68,6 +68,7 @@ internal static class PageTrial
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
         {
             if (File.Exists(Path.Combine(dir,"userarea.pending"))) throw new IOException("Resume the user-area trial first.");
+            if (File.Exists(Path.Combine(dir,"cc.pending"))) throw new IOException("Recover the CC checkpoint first.");
             if (File.Exists(Path.Combine(dir,(twoPages ? "page06" : "pages06_07")+".pending")))
                 throw new InvalidDataException("Another page trial is pending. Resume its original command first.");
             var initial=Read(exchange);

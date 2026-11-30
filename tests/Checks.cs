@@ -279,6 +279,28 @@ internal static class Checks
         using (var sha=System.Security.Cryptography.SHA256.Create())
             record=sha.ComputeHash(blank).Concat(sha.ComputeHash(desired)).ToArray();
         Assert(UserAreaTrial.Baseline(desired,record).SequenceEqual(blank),"recover empty NDEF baseline");
+        var figure=(byte[])desired.Clone();
+        Array.Copy(new byte[]{0xf1,0x10,0xff,0xee},0,figure,12,4);
+        Assert(CcTrial.Original(figure,record).SequenceEqual(blank),"recover original identity after CC change");
+        var wrong=(byte[])figure.Clone(); wrong[12]=0xf3;
+        try { CcTrial.Original(wrong,record); throw new Exception("Unexpected CC accepted"); }
+        catch (InvalidDataException) { Assert(true,"unknown CC stops recovery"); }
+        wrong=(byte[])figure.Clone(); wrong[1]^=1; wrong[3]^=1;
+        try { CcTrial.Original(wrong,record); throw new Exception("Wrong tag accepted"); }
+        catch (InvalidDataException) { Assert(true,"CC recovery binds the original tag"); }
+        staged.Clear();
+        BlankTrial.StageCc(request=>{
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },desired,figure);
+        Assert(staged.Count==454 && staged.Skip(21).Take(3).SequenceEqual(new byte[]{1,3,4}) &&
+            staged.Skip(24).Take(4).SequenceEqual(figure.Skip(12).Take(4)) &&
+            staged.Skip(13).Take(4).SequenceEqual(desired.Skip(16).Take(4)) &&
+            staged.Skip(17).Take(4).SequenceEqual(desired.Skip(16).Take(4)) && staged.Skip(28).All(v=>v==0),
+            "single CC record preserves page 04");
+        wrong=(byte[])figure.Clone(); wrong[520]^=1;
+        try { BlankTrial.StageCc(null,desired,wrong); throw new Exception("Lock difference accepted"); }
+        catch (InvalidDataException) { Assert(true,"CC operation rejects other changed pages"); }
         UserAreaTrial.CheckPartial(desired,blank,desired);
         var unexpected=(byte[])desired.Clone();
         unexpected[519]=99;

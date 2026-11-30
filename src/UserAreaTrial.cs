@@ -7,7 +7,7 @@ internal static class UserAreaTrial
 {
     const int Offset=16, Length=504;
 
-    static byte[] Digest(byte[] image)
+    internal static byte[] Digest(byte[] image)
     {
         using (var hash=SHA256.Create()) return hash.ComputeHash(image);
     }
@@ -38,7 +38,7 @@ internal static class UserAreaTrial
                 throw new InvalidDataException("Unexpected contents at page "+(i/4).ToString("X2"));
     }
 
-    static void VerifyRead(Func<byte[],byte[]> exchange, byte[] expected)
+    internal static void VerifyRead(Func<byte[],byte[]> exchange, byte[] expected)
     {
         var observed=PageTrial.Read(exchange);
         try
@@ -49,7 +49,7 @@ internal static class UserAreaTrial
         finally { Array.Clear(observed,0,observed.Length); }
     }
 
-    static void Transfer(Func<byte[],byte[]> exchange, byte[] baseline, byte[] current, byte[] desired, bool restore)
+    internal static void Transfer(Func<byte[],byte[]> exchange, byte[] baseline, byte[] current, byte[] desired, bool restore, bool verifiedCcBaseline=false)
     {
         // Handle the duplicated page-04 header fields in a separate transaction.
         foreach (int first in restore ? new[]{4,5,65,125} : new[]{5,65,125,4})
@@ -59,7 +59,8 @@ internal static class UserAreaTrial
             if (current.Skip(offset).Take(length).SequenceEqual(desired.Skip(offset).Take(length))) continue;
             VerifyRead(exchange,current);
             int rc=Discovery.Run(exchange,onDetected: tag=>{
-                BlankTrial.ProbePreparation(exchange,tag,baseline);
+                if (verifiedCcBaseline) BlankTrial.ProbeBoundPage03(exchange,tag,baseline);
+                else BlankTrial.ProbePreparation(exchange,tag,baseline);
                 BlankTrial.StageRange(exchange,current,desired,first,pages);
                 Program.Log("command=commit_user_range first_page="+first+" pages="+pages+" restore="+restore);
                 PageTrial.Commit(exchange);
@@ -72,7 +73,7 @@ internal static class UserAreaTrial
         VerifyRead(exchange,desired);
     }
 
-    static void Publish(string path, byte[] record)
+    internal static void Publish(string path, byte[] record)
     {
         string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
         try
@@ -92,6 +93,7 @@ internal static class UserAreaTrial
         {
             if (File.Exists(Path.Combine(dir,"page06.pending")) || File.Exists(Path.Combine(dir,"pages06_07.pending")))
                 throw new IOException("Finish the pending marker trial first.");
+            if (File.Exists(Path.Combine(dir,"cc.pending"))) throw new IOException("Recover the CC checkpoint first.");
             string path=Path.Combine(dir,"userarea.pending");
             byte[] keys=null,source=null,current=null,baseline=null,prepared=null;
             try

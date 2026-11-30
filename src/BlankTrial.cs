@@ -28,6 +28,12 @@ internal static class BlankTrial
     {
         if (!Discovery.HasTag(detected) || CheckProfile(original) != "pass")
             throw new InvalidDataException("Blank tag precondition failed.");
+        ProbeBoundPage03(exchange,detected,original);
+    }
+
+    internal static void ProbeBoundPage03(Func<byte[],byte[]> exchange, byte[] detected, byte[] original)
+    {
+        if (!Discovery.HasTag(detected)) throw new InvalidDataException("Tag required.");
         var uid = original.Take(3).Concat(original.Skip(4).Take(4)).ToArray();
         if (!uid.SequenceEqual(detected.Skip(17).Take(7)))
             throw new InvalidDataException("Tag changed before preparation.");
@@ -69,6 +75,19 @@ internal static class BlankTrial
     {
         if (image.Length!=540 || desired.Length!=540 || !Protocol.UserPages(targetPage,pages) || pages>63)
             throw new InvalidDataException("Range outside user memory or record capacity.");
+        StageRecord(exchange,image,desired,targetPage,pages);
+    }
+
+    internal static void StageCc(Func<byte[],byte[]> exchange, byte[] image, byte[] desired)
+    {
+        if (image.Length!=540 || desired.Length!=540 || AmiiboPlan.CcTransition(image,desired)!="set_only" ||
+            !image.Take(12).SequenceEqual(desired.Take(12)) || !image.Skip(16).SequenceEqual(desired.Skip(16)))
+            throw new InvalidDataException("Expected exactly one set-only CC transition.");
+        StageRecord(exchange,image,desired,3,1);
+    }
+
+    static void StageRecord(Func<byte[],byte[]> exchange, byte[] image, byte[] desired, int targetPage,int pages)
+    {
         int length=pages*4;
         byte[] stage = new byte[454];
         stage[0] = 0xd0;
@@ -94,7 +113,7 @@ internal static class BlankTrial
                 request[8]=(byte)offset; request[9]=(byte)(offset >> 8);
                 request[10]=(byte)count;
                 Array.Copy(stage,offset,request,12,count);
-                Program.Log("command=stage_user_pages offset=" + offset + " count=" + count);
+                Program.Log("command=stage_record first_page="+targetPage+" offset=" + offset + " count=" + count);
                 try { TagReader.Command(exchange,request); }
                 finally { Array.Clear(request,0,request.Length); }
                 offset+=count;
