@@ -1,0 +1,8 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$out = Join-Path $root 'dist'
+[IO.Directory]::CreateDirectory($out) | Out-Null
+$sources = @(Get-ChildItem (Join-Path $root 'src/*.cs') | ForEach-Object FullName)
+& $csc /nologo /warnaserror /optimize+ /target:exe "/out:$out/ProMiibo.Cli.exe" $sources
+if ($LASTEXITCODE -ne 0) { throw 'CLI build failed.' }
