@@ -140,7 +140,7 @@ internal static class AmiiboPlan
 
     // The working image carries only the authenticated 520-byte portion from
     // amiitool; trailer bytes in the working image are left at their baseline.
-    internal static int Compare(byte[] keys, byte[] source, byte[] target)
+    internal static int Compare(byte[] keys, byte[] source, byte[] target, Action<byte[]> consume = null)
     {
         if (!Files.Keys(keys) || !Files.Image(source) || BlankTrial.CheckProfile(target)!="pass")
             throw new InvalidDataException("Inputs do not match the preparation profile.");
@@ -164,6 +164,7 @@ internal static class AmiiboPlan
             int changed=0;
             for (int page=4;page<=129;page++)
                 if (!packed.Skip(page*4).Take(4).SequenceEqual(target.Skip(page*4).Take(4))) changed++;
+            if (consume != null) consume(packed);
             return changed;
         }
         finally

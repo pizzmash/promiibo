@@ -265,6 +265,29 @@ internal static class Checks
             staged.Skip(21).Take(3).SequenceEqual(new byte[]{1,6,4}) &&
             staged.Skip(24).Take(4).SequenceEqual(blank.Skip(24).Take(4)) &&
             staged.Skip(28).All(b=>b==0),"baseline-only staging preserves page 04 and page 06");
+        var desired=(byte[])blank.Clone();
+        desired[16]=42; desired[519]=63;
+        byte[] record;
+        using (var sha=System.Security.Cryptography.SHA256.Create())
+            record=sha.ComputeHash(blank).Concat(sha.ComputeHash(desired)).ToArray();
+        Assert(UserAreaTrial.Baseline(desired,record).SequenceEqual(blank),"recover empty NDEF baseline");
+        UserAreaTrial.CheckPartial(desired,blank,desired);
+        var unexpected=(byte[])desired.Clone();
+        unexpected[519]=99;
+        try { UserAreaTrial.CheckPartial(unexpected,blank,desired); throw new Exception("Unexpected data accepted"); }
+        catch (InvalidDataException) { Assert(true,"unknown partial data rejected"); }
+        unexpected[520]=1;
+        try { UserAreaTrial.Baseline(unexpected,record); throw new Exception("Changed locks accepted"); }
+        catch (InvalidDataException) { Assert(true,"changed protected pages rejected before recovery"); }
+        staged.Clear();
+        BlankTrial.StageRange(request=>{
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },blank,desired,4,1);
+        Assert(staged[13]==3 && staged[17]==42 && staged[22]==4 && staged[23]==4 && staged[24]==42,
+            "page 04 staging carries original and final data");
+        try { BlankTrial.StageRange(null,blank,desired,129,2); throw new Exception("Protected write accepted"); }
+        catch (InvalidDataException) { Assert(true,"staging forbids dynamic lock page"); }
         selected[17]=7;
         try { BlankTrial.ProbePreparation(cmd => {throw new Exception("Unexpected transfer");},selected,blank);
               throw new Exception("Tag swap accepted"); }

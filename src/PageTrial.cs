@@ -9,7 +9,7 @@ internal static class PageTrial
     internal static readonly byte[] Marker = {0x50,0x4d,0x30,0x36,0x50,0x4d,0x30,0x37};
     const int PageOffset = 6 * 4;
 
-    static byte[] Read(Func<byte[],byte[]> exchange)
+    internal static byte[] Read(Func<byte[],byte[]> exchange)
     {
         byte[] snapshot = null;
         int result = Discovery.Run(exchange, ReadMode.Plain, data => snapshot = (byte[])data.Clone());
@@ -33,19 +33,24 @@ internal static class PageTrial
             BlankTrial.ProbePreparation(exchange,tag,baseline);
             BlankTrial.StageBaseline(exchange,baseline,marker,length);
             Program.Log("command=commit_user_pages length=" + length + " pattern=" + marker);
-            TagReader.Command(exchange,new byte[]{1,0x91,0,8,0,0,0,0});
-            for (int i=0; i<30; i++)
-            {
-                var status=Program.Query(exchange,true);
-                if (status.Length!=69) throw new InvalidDataException("Invalid write status.");
-                Program.Log("write_state=" + status[8].ToString("X2") + " detail=" + status[9].ToString("X2"));
-                if (status[8]==5 && status[9]==0) return;
-                if (status[8]==7) throw new IOException("Controller reported write error.");
-                Thread.Sleep(100);
-            }
-            throw new IOException("Write completion unknown; rerun the same trial to check recovery.");
+            Commit(exchange);
         });
         if (result!=0) throw new IOException("Target not present for write.");
+    }
+
+    internal static void Commit(Func<byte[],byte[]> exchange)
+    {
+        TagReader.Command(exchange,new byte[]{1,0x91,0,8,0,0,0,0});
+        for (int i=0; i<30; i++)
+        {
+            var status=Program.Query(exchange,true);
+            if (status.Length!=69) throw new InvalidDataException("Invalid write status.");
+            Program.Log("write_state=" + status[8].ToString("X2") + " detail=" + status[9].ToString("X2"));
+            if (status[8]==5 && status[9]==0) return;
+            if (status[8]==7) throw new IOException("Controller reported write error.");
+            Thread.Sleep(100);
+        }
+        throw new IOException("Write completion unknown; rerun the same trial to check recovery.");
     }
 
     internal static int Run(Func<byte[],byte[]> exchange, bool twoPages = false, bool pauseAfterMarker = false)
@@ -62,6 +67,7 @@ internal static class PageTrial
         string journal=Path.Combine(dir,label+".pending");
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
         {
+            if (File.Exists(Path.Combine(dir,"userarea.pending"))) throw new IOException("Resume the user-area trial first.");
             if (File.Exists(Path.Combine(dir,(twoPages ? "page06" : "pages06_07")+".pending")))
                 throw new InvalidDataException("Another page trial is pending. Resume its original command first.");
             var initial=Read(exchange);

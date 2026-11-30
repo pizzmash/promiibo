@@ -56,21 +56,34 @@ internal static class BlankTrial
         if (CheckProfile(image) != "pass") throw new InvalidDataException("Expected blank trial profile.");
         const int targetPage = 6;
         if (length != 4 && length != 8) throw new ArgumentOutOfRangeException("length");
+        var desired=(byte[])image.Clone();
+        try
+        {
+            if (testPattern) Array.Copy(PageTrial.Marker,0,desired,targetPage*4,length);
+            StageRange(exchange,image,desired,targetPage,length/4);
+        }
+        finally { Array.Clear(desired,0,desired.Length); }
+    }
+
+    internal static void StageRange(Func<byte[],byte[]> exchange, byte[] image, byte[] desired, int targetPage, int pages)
+    {
+        if (image.Length!=540 || desired.Length!=540 || !Protocol.UserPages(targetPage,pages) || pages>63)
+            throw new InvalidDataException("Range outside user memory or record capacity.");
+        int length=pages*4;
         byte[] stage = new byte[454];
         stage[0] = 0xd0;
         stage[1] = 7;
         Array.Copy(image,0,stage,2,3);
         Array.Copy(image,4,stage,5,4);
-        // Experimental header. Both page-04 fields carry its original bytes.
+        // Preserve page 04 except when the selected range updates it.
         stage[11] = 1;
         stage[12] = 4;
         Array.Copy(image,16,stage,13,4);
-        Array.Copy(image,16,stage,17,4);
+        Array.Copy(targetPage==4 ? desired : image,16,stage,17,4);
         stage[21] = 1;
-        stage[22] = targetPage;
+        stage[22] = (byte)targetPage;
         stage[23] = (byte)length;
-        if (testPattern) Array.Copy(PageTrial.Marker,0,stage,24,length);
-        else Array.Copy(image,targetPage*4,stage,24,length);
+        Array.Copy(desired,targetPage*4,stage,24,length);
         try
         {
             for (int offset=0; offset<stage.Length;)
@@ -81,7 +94,7 @@ internal static class BlankTrial
                 request[8]=(byte)offset; request[9]=(byte)(offset >> 8);
                 request[10]=(byte)count;
                 Array.Copy(stage,offset,request,12,count);
-                Program.Log("command=stage_page06 offset=" + offset + " count=" + count);
+                Program.Log("command=stage_user_pages offset=" + offset + " count=" + count);
                 try { TagReader.Command(exchange,request); }
                 finally { Array.Clear(request,0,request.Length); }
                 offset+=count;

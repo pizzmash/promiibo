@@ -42,3 +42,7 @@ On Windows x64, scripts/package.ps1 builds the CLI, obtains amiitool r2, verifie
 The package build runs Checks.exe --amiitool with the pinned helper. This synthetic integration test changes the target UID, recomputes and verifies both HMACs via amiitool, checks other decoded bytes and rejects a changed ciphertext. GUI verification with user-provided files: select both paths, click ファイルを検証, then present a blank tag and click 書き込み前の照合. No file paths, plaintext, UID values or keys are written to diagnostic logs by these operations.
 
 Local desktop smoke test on 2026-11-30: launched ProMiibo.exe and activated USB接続確認. The form reported USB接続済み, firmware=2.1.4, and completion. Verification with operator-selected real files remains pending.
+
+### Reversible prepared user-area integration trial
+
+Select the same verified inputs and the original blank NTAG215. In the GUI select the user-area write and restore action, or run `ProMiibo.Cli.exe trial-user-area <key-file> <image-file>`. Keep the tag in place until `user_area_restored full_readback_match=yes`. Expect `prepared_user_area_verified pages=126 protected_pages_match=yes` before restoration on a fresh run. If interrupted, repeat with the same files and tag. A pending trial resumes restoration. An unexpected byte or identity stops recovery. Only baseline and expected-image fingerprints persist locally. Use a supported empty tag dedicated to testing. Console acceptance is a later checkpoint.
