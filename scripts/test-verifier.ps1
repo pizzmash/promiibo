@@ -29,3 +29,5 @@ try {
     foreach ($file in $key,$plain,$tag) { [IO.File]::Delete($file) }
     [IO.Directory]::Delete($temp)
 }
+# The last native invocation intentionally rejected the corrupted fixture.
+exit 0
