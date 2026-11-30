@@ -22,9 +22,9 @@ internal static class Program
     static int Main(string[] args)
     {
         if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
-        if (args.Length != 1 || !new[] {"scan","probe","status"}.Contains(args[0]))
+        if (args.Length != 1 || !new[] {"scan","probe","status","compare"}.Contains(args[0]))
         {
-            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | verify <keys> <dump> <trusted-amiitool.exe>");
+            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | verify <keys> <dump> <trusted-amiitool.exe>");
             return args.Length == 1 && args[0] == "--help" ? 0 : 2;
         }
         try
@@ -44,6 +44,7 @@ internal static class Program
             {
                 Query(usb.Exchange, false);
                 if (args[0] == "status") Query(usb.Exchange, true);
+                if (args[0] == "compare") Compare(usb.Exchange);
             }
             return 0;
         }
@@ -53,7 +54,30 @@ internal static class Program
         catch (Exception e) { Log("error type=" + e.GetType().Name); }
         return 4;
     }
-    internal static void Query(Func<byte[],byte[]> exchange, bool status)
+    static void Compare(Func<byte[],byte[]> exchange)
+    {
+        string[] instructions = {
+            "Remove all tags, then press Enter.",
+            "Hold one blank NTAG215 at the NFC touchpoint, then press Enter.",
+            "Remove the tag, then press Enter."
+        };
+        string[] phases = {"baseline","placed","removed"};
+        byte[] baseline = null;
+        for (int phase = 0; phase < phases.Length; phase++)
+        {
+            Console.WriteLine(instructions[phase]);
+            if (Console.ReadLine() == null) throw new IOException("Operator input ended.");
+            Log("operator_phase=" + phases[phase]);
+            for (int sample = 0; sample < 3; sample++)
+            {
+                System.Threading.Thread.Sleep(400);
+                byte[] reply = Query(exchange,true);
+                if (baseline == null) baseline = reply;
+                Log("status_payload_vs_first=" + (baseline.Skip(8).SequenceEqual(reply.Skip(8)) ? "same" : "different"));
+            }
+        }
+    }
+    internal static byte[] Query(Func<byte[],byte[]> exchange, bool status)
     {
         Log("command=" + (status ? "nfc_status" : "firmware_info"));
         byte[] request = Protocol.Request(status);
@@ -66,5 +90,6 @@ internal static class Program
         Log("rx bytes=" + reply.Length + " header=" + BitConverter.ToString(reply, 0, Math.Min(8,reply.Length)) +
             (reply.Length >= 8 ? " ack=" + reply[5].ToString("X2") : "") + " payload=redacted");
         Log(Protocol.Parse(status,reply));
+        return reply;
     }
 }

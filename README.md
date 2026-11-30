@@ -1,6 +1,6 @@
 # ProMiibo
 
-ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. BLE, RF reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. Firmware 2.1.4 replied to both firmware and NFC status queries over USB. BLE, RF reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
 
 ## First run
 

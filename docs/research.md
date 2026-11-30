@@ -2,7 +2,7 @@
 
 ## Evidence and transport choice
 
-“Documented” describes an upstream observation or a chip specification. No controller exchange has yet been reproduced by ProMiibo.
+“Documented” describes an upstream observation or a chip specification. The first ProMiibo hardware run is recorded in [progress.md](progress.md). Firmware and status queries succeeded on one USB controller.
 
 | Topic | Documented evidence | Engineering decision or open question |
 |---|---|---|

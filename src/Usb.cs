@@ -68,6 +68,29 @@ internal sealed class Usb : IDisposable
         using (var key = Registry.LocalMachine.OpenSubKey(RegistryRoot + id))
             return key == null ? "" : Convert.ToString(key.GetValue("Service"));
     }
+    [DllImport("cfgmgr32", CharSet=CharSet.Unicode)]
+    static extern int CM_Locate_DevNodeW(out uint node, string id, uint flags);
+    [DllImport("cfgmgr32", CharSet=CharSet.Unicode)]
+    static extern int CM_Get_DevNode_Registry_PropertyW(uint node, uint property, out uint type,
+        [Out] byte[] value, ref uint length, uint flags);
+
+    static string DeviceObjectPath(string id)
+    {
+        uint node, type;
+        Config(CM_Locate_DevNodeW(out node, id, 0));
+        byte[] value = new byte[1024];
+        uint length = (uint)value.Length;
+        const uint physicalDeviceObjectName = 15;
+        Config(CM_Get_DevNode_Registry_PropertyW(node, physicalDeviceObjectName, out type, value, ref length, 0));
+        if (type != 1 || length < 4 || length > value.Length || length % 2 != 0)
+            throw new IOException("Invalid device object property on MI_01.");
+        string name = System.Text.Encoding.Unicode.GetString(value, 0, (int)length).TrimEnd('\0');
+        if (!name.StartsWith(@"\Device\", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Unexpected MI_01 device object namespace.");
+        Program.Log("usb path_source=present_device_object");
+        return @"\\?\GLOBALROOT" + name;
+    }
+
     static string InterfacePath(string id)
     {
         using (var key = Registry.LocalMachine.OpenSubKey(RegistryRoot + id + @"\Device Parameters"))
@@ -85,7 +108,7 @@ internal sealed class Usb : IDisposable
                 if (path.Length > 0) return path;
             }
         }
-        throw new IOException("No registered WinUSB device interface path for MI_01.");
+        return DeviceObjectPath(id);
     }
     public Usb(string id)
     {

@@ -14,3 +14,7 @@ Run `powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1` on Windows x64
 Compare the no-tag baseline with a blank NTAG215 once polling is established. Correlate status transitions with placement/removal. Verify UID check bytes, GET_VERSION, page count, lock/config and complete readback. Repeat after unplug/reconnect. Verify a removed tag invalidates the session before any subsequent page operation. No automated test currently establishes RF tag removal or readback.
 
 Only after read validation, test a single reversible page, verify it, rewrite and restore it, then multiple pages and interruptions. Use an unused tag and snapshot existing user pages. Never target lock/config pages. Check the same UID and protection state again on resume. Final console acceptance requires an actual Switch 2.
+
+## Controlled status comparison
+
+Run dist/ProMiibo.Cli.exe compare in an interactive PowerShell session. At each prompt perform the indicated action, then press Enter and keep the position until the next prompt. The same USB session takes three status samples in each operator-labelled phase. Only payload equality against the first sample is reported. If all samples match, this status query alone did not expose a transition during the run. If they differ, check repeatability before assigning RF meaning.
