@@ -1,10 +1,10 @@
 # ProMiibo
 
-ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The experimental CLI has read a physical amiibo and a blank tag and verified a reversible page-06 write on one blank tag using firmware 2.1.4 over USB. The Japanese Windows GUI supports verification, read-only preparation and reversible test writes. The USB trial prepared and verified 126 ordinary pages. Switch 2 rejected this intermediate tag, and all 540 readable bytes matched the blank baseline after restoration. BLE NFC and final amiibo personalization remain unverified. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+ProMiibo uses a genuine Nintendo Switch 2 Pro Controller connected over USB to personalize a blank NTAG215 on Windows 11 x64. A Switch 2 recognized the trial tag and showed the owner-Mii registration prompt after verified configuration on controller firmware 2.1.4. This physical result was obtained with the staged tools on one tag. The integrated Windows GUI uses those operations and has a synthetic end-to-end test. BLE NFC, game-specific behavior and owner writeback have not been verified. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
 
 ## Windows GUI
 
-Extract the entire release ZIP and open ProMiibo.exe. Choose the combined key file and a full 540-byte figure image. ファイルを検証 verifies them offline; 書き込み前の照合 reads a blank tag and checks the prepared image in memory. The separate test-write action is for an empty trial tag only.
+Extract the entire Windows ZIP and open ProMiibo.exe. Connect the controller with a USB data cable. Select your combined 160-byte key file and 540-byte figure BIN, place one unused NTAG215 at the reader and click **amiiboを書き込む**. Keep the tag in place through readback. The app checks the blank profile and authenticates the selected data for the tag UID before asking you to approve personalization. CC, locking and final configuration changes are permanent. Some stages may already be permanent if the operation is interrupted. Use the same PC, tag and source files to check or resume. Diagnostic logs omit UID, keys and tag contents. The completed tag can be tested in the Switch 2 amiibo settings.
 
 ## CLI first run
 

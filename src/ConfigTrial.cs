@@ -28,6 +28,29 @@ internal static class ConfigTrial
         catch { Array.Clear(copy,0,copy.Length); throw; }
     }
 
+    internal static int VerifyStep(Func<byte[],byte[]> exchange,string dir,int step)
+    {
+        byte[] record=File.ReadAllBytes(Path.Combine(dir,"dynamic.completed"));
+        string prefix=Path.Combine(dir,"configuration-"+step);
+        if (!record.SequenceEqual(File.ReadAllBytes(prefix+".attempted"))) throw new InvalidDataException("Configuration journal mismatch.");
+        byte[] observed=PageTrial.Read(exchange),previous=(byte[])observed.Clone(),expected=null;
+        try
+        {
+            Array.Copy(Profiles[step],0,previous,524,8);
+            expected=Next(previous,record,step);
+            if (!expected.SequenceEqual(observed)) throw new InvalidDataException("Configuration readback differs; commit not retried.");
+            int rc=Discovery.Run(exchange,onDetected:tag=>TagReader.Inspect(exchange,tag,ReadMode.Amiibo,image=>{
+                if (!image.SequenceEqual(expected)) throw new InvalidDataException("Figure-mode verification failed.");
+            },true));
+            if (rc==0 && !File.Exists(prefix+".verified")) UserAreaTrial.Publish(prefix+".verified",record);
+            return rc;
+        }
+        finally
+        {
+            foreach (var bytes in new[]{observed,previous,expected}) if (bytes!=null) Array.Clear(bytes,0,bytes.Length);
+        }
+    }
+
     internal static int Run(Func<byte[],byte[]> exchange,string dir,int step)
     {
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))

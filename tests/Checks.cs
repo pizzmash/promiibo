@@ -158,6 +158,65 @@ internal static class Checks
             if (Directory.Exists(dir)) Directory.Delete(dir);
         }
     }
+    static void TestPersonalization(byte[] keys,byte[] plain)
+    {
+        var tag=new byte[540];
+        tag[0]=4; tag[3]=140; tag[12]=225; tag[13]=16; tag[14]=62;
+        tag[523]=189; tag[524]=4; tag[527]=255; tag[529]=5;
+        Array.Copy(new byte[]{15,224,241,16,255,238},0,plain,2,6);
+        byte[] source=AmiiboPlan.Transform(true,keys,plain),operation=null;
+        var staged=new System.Collections.Generic.List<byte>();
+        byte state=0;
+        bool credentials=false;
+        int commits=0;
+        Func<byte[],byte[]> exchange=req=>{
+            byte cmd=req[3];
+            byte[] reply={1,1,0,cmd,0,248,0,0};
+            switch(cmd)
+            {
+                case 3: state=9; break;
+                case 4: state=0; break;
+                case 5:
+                    Array.Resize(ref reply,69); reply[8]=state; reply[16]=7; reply[17]=4; break;
+                case 6:
+                    bool full=req[18]==3;
+                    operation=new byte[full ? 600 : 64]; operation[0]=4; operation[7]=7; operation[8]=4;
+                    Array.Copy(req,18,operation,51,9);
+                    Array.Copy(tag,full ? 0 : 12,operation,60,full ? 540 : 4);
+                    state=(byte)(req[17]==1 && !credentials ? 7 : 4); break;
+                case 21:
+                    int offset=req[8] | req[9]<<8, count=Math.Min(89,operation.Length-offset);
+                    Array.Resize(ref reply,100); reply[8]=(byte)(offset+count==operation.Length ? 1 : 0);
+                    reply[9]=(byte)count; Array.Copy(operation,offset,reply,11,count); break;
+                case 20:
+                    if (req[8]==0 && req[9]==0) staged.Clear();
+                    staged.AddRange(req.Skip(12)); break;
+                case 8:
+                    commits++;
+                    int page=staged[22];
+                    if (page>=4 && tag[527]==4 && staged[9]!=1) throw new Exception("Unauthenticated protected write");
+                    if (page==133) credentials=true;
+                    else staged.CopyTo(24,tag,page*4,page==130 ? 3 : staged[23]);
+                    state=(byte)(page==133 || page==130 ? 7 : 5); break;
+                default: throw new Exception("Unexpected command");
+            }
+            return reply;
+        };
+        string dir=Path.Combine(Path.GetTempPath(),"promiibo-integration-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string k=Path.Combine(dir,"synthetic-key"),b=Path.Combine(dir,"synthetic-image");
+            File.WriteAllBytes(k,keys); File.WriteAllBytes(b,source);
+            Assert(Personalization.Run(exchange,k,b,()=>false,dir)==2 && commits==0,"cancel before any commit");
+            Assert(Personalization.Run(exchange,k,b,()=>true,dir)==0 && tag[528]==95 && tag[527]==4 &&
+                tag[10]==15 && tag[11]==224 && tag[520]==1 && tag[522]==15,"integrated synthetic personalization");
+            int previous=commits;
+            Assert(Personalization.Run(exchange,k,b,()=>{throw new Exception("Unexpected authorization");},dir)==0 &&
+                previous==commits,"completed personalization reads back without rewriting");
+        }
+        finally { Directory.Delete(dir,true); }
+    }
     static int Main(string[] args)
     {
         if (args.Length==1 && args[0]=="--amiitool")
@@ -174,6 +233,7 @@ internal static class Checks
             packed[160]^=1;
             try { AmiiboPlan.Compare(syntheticKeys,packed,target); throw new Exception("Tamper accepted"); }
             catch (InvalidDataException) { Assert(true,"preparation rejects tampering"); }
+            TestPersonalization(syntheticKeys,plain);
             return 0;
         }
         Assert(BitConverter.ToString(Protocol.Request(false)) == "10-91-00-01-00-00-00-00","firmware request");

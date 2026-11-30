@@ -149,9 +149,9 @@ internal static class CcTrial
         }
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange,string keyPath,string binPath,bool recover)
+    internal static int Run(Func<byte[],byte[]> exchange,string keyPath,string binPath,bool recover,string dir=null,byte[] expectedBaseline=null)
     {
-        string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");
+        if (dir==null) dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");
         Directory.CreateDirectory(dir);
         string path=Path.Combine(dir,"cc.pending"), completed=Path.Combine(dir,"cc.completed");
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
@@ -168,6 +168,8 @@ internal static class CcTrial
                 catch { throw new InvalidDataException("Unable to load selected inputs."); }
                 var record=recover ? File.ReadAllBytes(path) : null;
                 current=PageTrial.Read(exchange);
+                if (expectedBaseline!=null && !UserAreaTrial.Digest(current).SequenceEqual(expectedBaseline))
+                    throw new InvalidDataException("Tag changed after confirmation.");
                 baseline=Original(current,record);
                 prepared=(byte[])baseline.Clone();
                 AmiiboPlan.Compare(keys,source,baseline,packed=>{

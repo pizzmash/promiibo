@@ -52,14 +52,7 @@ internal sealed class Desktop : Form
         AddAction("amiiboを読む","inspect");
         AddAction("ファイルを検証","verify");
         AddAction("書き込み前の照合・認識診断","prepare");
-        AddAction("通常領域を書いて復元","trial-user-area");
-        AddAction("Switch 2照合用に一時書込","console-check");
-        AddAction("照合後に白紙へ復元","restore-user-area");
-        AddAction("承認済みタグのCC試験","cc-trial");
-        AddAction("CC試験の確認・通常領域復元","cc-recover");
-        AddAction("認証設定後の本体照合","credential-console");
-        AddAction("認証設定後の通常領域復元","credential-restore");
-        AddAction("白紙タグで書き込み試験","test-page06");
+        AddAction("amiiboを書き込む","personalize");
         panel.Controls.Add(result,0,5);
         panel.Controls.Add(progress,0,6);
         var save=new Button {Text="詳細ログを保存",AutoSize=true};
@@ -94,23 +87,10 @@ internal sealed class Desktop : Form
     async Task Execute(string label,string cmd)
     {
         if (busy) return;
-        bool files=cmd=="prepare" || cmd=="verify" || cmd=="trial-user-area" || cmd=="console-check" || cmd=="restore-user-area" || cmd=="cc-trial" || cmd=="cc-recover";
-        files |= cmd=="credential-console" || cmd=="credential-restore";
+        bool files=cmd=="prepare" || cmd=="verify" || cmd=="personalize";
         if (files && (key.Text.Length==0 || dump.Text.Length==0))
         { result.Text="鍵ファイルとamiibo BINを選択してください。"; return; }
-        if (cmd=="test-page06" && MessageBox.Show(this,
-            "未使用の白紙タグのページ06に4バイトを書き、検証後に元に戻します。完了までタグを保持してください。実行しますか？",
-            label,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
-        if (cmd=="trial-user-area" && MessageBox.Show(this,
-            "同じ白紙タグの通常領域に選択データを書き、読み戻して元に戻します。復元完了までタグを動かさないでください。中断した場合は同じタグとファイルで再実行してください。",
-            label,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
         var args=files ? new[]{cmd,key.Text,dump.Text} : new[]{cmd};
-        if (cmd=="cc-trial" && MessageBox.Show(this,
-            "これまでの試験タグ1枚だけを置いてください。通常領域を書いて照合後、ページ03のCCを永久に変更します。工場出荷時のCCには戻せません。このタグで実行しますか？",
-            label,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
-        if (cmd=="console-check" && MessageBox.Show(this,
-            "通常領域だけを一時的に書き込みます。本体で読み取った後は同じタグとファイルで「照合後に白紙へ復元」を実行してください。",
-            label,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
         busy=true;
         inputs.Enabled=actions.Enabled=false;
         result.Text=label+"を実行中…";
@@ -118,13 +98,14 @@ internal sealed class Desktop : Form
         if (cmd!="verify") { state.Text="USB接続を確認中…"; tag.Text="タグ未確認"; }
         try
         {
-            int rc=await Task.Run(()=>Program.Run(args,cmd=="cc-trial"));
+            Func<bool> confirm=()=>(bool)Invoke((Func<bool>)(()=>MessageBox.Show(this,
+                "このタグを選んだamiibo専用にします。CC、静的・動的ロックと設定ロックは元に戻せません。失敗時も一部の変更が残る可能性があります。完了までタグを固定してください。続けますか？",
+                "不可逆な書き込みの確認",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes));
+            int rc=await Task.Run(()=>Program.Run(args,false,cmd=="personalize" ? confirm : null));
             if (rc==0)
-                result.Text=(cmd=="cc-recover" || cmd=="credential-restore") ? "通常領域の復元完了。タグを離せます。" :
-                    (cmd=="console-check" || cmd=="cc-trial" || cmd=="credential-console") ? "タグを離せます。Switch 2で読み取りを確認してください。" :
-                    cmd=="restore-user-area" ? "復元完了。タグを離せます。" :
-                    cmd=="prepare" ? "新しいUIDで再認証できました。タグへの変更はありません。" :
-                    (cmd=="test-page06" || cmd=="trial-user-area") ? "タグを離せます。試験前の内容と全ページが一致しました。" : label+"が完了しました。";
+                result.Text=cmd=="personalize" ? "書き込み・読み戻し照合が完了しました。タグを離せます。" :
+                    cmd=="prepare" ? "対象UIDで再認証できました。タグを離せます。" : label+"が完了しました。";
+            else if (rc==2 && cmd=="personalize") result.Text="書き込みをキャンセルしました。";
             else result.Text=label+"を完了できませんでした。詳細ログを確認してください。";
         }
         catch (Exception ex) {result.Text="処理エラー ("+ex.GetType().Name+")";}
@@ -134,6 +115,15 @@ internal sealed class Desktop : Form
     void Log(string line)
     {
         output.AppendText(line+Environment.NewLine);
+        int step=line.IndexOf("personalization_step=",StringComparison.Ordinal);
+        if (step>=0)
+        {
+            progress.Style=ProgressBarStyle.Blocks;
+            progress.Maximum=8;
+            int n;
+            if (int.TryParse(line.Substring(step+21).Split('/')[0],out n) && n>=1 && n<=8)
+            { progress.Value=n; result.Text="書き込み・検証中（"+n+"/8）"; }
+        }
         int fw=line.IndexOf("firmware=",StringComparison.Ordinal);
         if (fw>=0) state.Text="USB接続済み  "+line.Substring(fw).Split(' ')[0];
         if (line.Contains("controller_absent") || line.Contains("device_disconnected")) state.Text="USB未接続";
