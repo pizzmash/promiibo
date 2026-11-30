@@ -11,3 +11,5 @@
 | Integrated writes, console acceptance, GUI | Pending hardware milestones |
 
 USB compare on firmware 2.1.4 returned nine identical 61-byte status payloads across baseline, tag placed and tag removed (three samples per phase, 69 bytes including header, ACK F8). No tag transition was observable in this experiment. Next milestone: establish USB NFC session initialization and polling from a known-good wired Pro 2 transaction. BLE scanning is optional. Record even unsuccessful replies and driver binding. No irreversible operation approved or attempted. CI workflow is prepared for GitHub. Remote execution and release publication have not occurred.
+
+The subsequent USB discovery run on firmware 2.1.4 acknowledged 01/03 and 01/04 with F8. All sixteen 01/05 queries returned 69 bytes, with state 00 or 01. Final stop was acknowledged. No tag-bearing state was observed; tag placement was not independently controlled in that run. Next physical test: keep one blank NTAG215 over the logo throughout discover.

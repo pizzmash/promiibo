@@ -43,6 +43,25 @@ internal static class Checks
         Assert(!Ble.Pro2(0x0553,new byte[6]) && !Ble.Pro2(0,advert),"truncated or foreign advertisement");
         advert[5] = 0x66;
         Assert(!Ble.Pro2(0x0553,advert),"other Switch 2 controller");
+        var tagStatus = new byte[69];
+        Assert(!Discovery.HasTag(tagStatus),"idle discovery status");
+        tagStatus[8] = 9;
+        tagStatus[16] = 7;
+        Assert(Discovery.HasTag(tagStatus),"seven-byte UID discovery status");
+        tagStatus[16] = 4;
+        try { Discovery.HasTag(tagStatus); throw new Exception("Bad UID length accepted"); }
+        catch (InvalidDataException) { Assert(true,"malformed UID length"); }
+        var commands = new System.Collections.Generic.List<byte>();
+        try
+        {
+            Discovery.Run(delegate(byte[] cmd) {
+                commands.Add(cmd[3]);
+                if (cmd[3] == 5) throw new IOException("Synthetic disconnect");
+                return new byte[] {1,1,0,cmd[3],0,248,0,0};
+            });
+            throw new Exception("Failed poll accepted");
+        }
+        catch (IOException) { Assert(commands.SequenceEqual(new byte[] {4,3,5,4}),"stop attempted after failed poll"); }
         var keys = new byte[160];
         keys[16] = keys[96] = 1;
         Assert(Files.Keys(keys) && !Files.Keys(new byte[159]),"key records and length");

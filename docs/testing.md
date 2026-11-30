@@ -22,3 +22,5 @@ Run dist/ProMiibo.Cli.exe compare in an interactive PowerShell session. At each 
 ## BLE discovery
 
 Enable Bluetooth on the PC, unplug the controller, run dist/ProMiibo.Cli.exe ble-scan and hold SYNC for at least one second. Leave the tag aside. This 30-second passive scan checks manufacturer ID 0553 and the Pro 2 vendor/product prefix inside the manufacturer data. It reports only a match, a timeout without a match, or a scan error. No pairing, address logging or GATT operation occurs.
+
+Run dist/ProMiibo.Cli.exe discover with a blank NTAG215 already held over the Switch 2 logo. Keep it still through the final scan stop. Save the output, including any tag_detected, tag_not_observed or error line and the final acknowledgement. A reported UID length is a discovery observation only.
