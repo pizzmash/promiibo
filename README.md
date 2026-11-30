@@ -4,37 +4,31 @@
 
 ![Platform: Windows 11 x64](https://img.shields.io/badge/Windows_11-x64-0078D4) ![Transport: USB](https://img.shields.io/badge/USB-NTAG215-286B57) [![License: MIT](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
-**English** · [日本語](README.ja.md)　|　[Quick start](#quick-start) · [Hardware results](#hardware-results) · [Build from source](#build-from-source) · [Contributing](CONTRIBUTING.md)
+**English** · [日本語](README.ja.md)　|　[Quick start](#quick-start) · [Windows download](#windows-download) · [Build from source](#build-from-source) · [Contributing](CONTRIBUTING.md)
 
-![ProMiibo’s Japanese Windows interface with USB status, key and BIN selectors, NFC actions, and a diagnostic log](docs/images/promiibo-windows.png)
+## Windows download
+
+Sign in to GitHub, open a successful **Windows CLI** run on the main branch, and download **ProMiibo-windows-cli** under **Artifacts**. Extract the archive and the package ZIP inside it. Open **ProMiibo.exe** with the bundled `amiitool` folder beside it. The GUI is in Japanese; the steps below use its button labels. [Download from GitHub Actions](https://github.com/pizzmash/promiibo/actions/workflows/windows.yml?query=branch%3Amain)
 
 ## Quick start
 
 | What you need | Details |
 | --- | --- |
-| PC and controller | Windows 11 x64, one genuine **Nintendo Switch 2 Pro Controller**, and a USB data cable. The original Switch Pro Controller uses a different protocol. |
-| Tag | One unused NTAG215 matching the supported blank profile. Its 135 four-byte pages include 504 bytes of user memory. |
+| PC and controller | Windows 11 x64, one genuine **Nintendo Switch 2 Pro Controller**, and a USB data cable. NFC writing requires USB and the Switch 2 model. |
+| Tag | One unused NTAG215 matching the supported blank profile. The app checks the blank tag before writing. |
 | Local files | Your own 160-byte combined key file and a 540-byte amiibo BIN. You supply both files. |
 
-1. Extract the entire Windows package and open **ProMiibo.exe**. Keep the bundled `amiitool` directory beside the executable. To produce the package yourself, follow [Build from source](#build-from-source).
-2. Connect the controller over USB. Choose **USB接続確認** to check the connection, then select your key file and BIN. **ファイルを検証** authenticates the input offline.
-3. Place the blank tag over the controller’s central NFC touchpoint. **書き込み前の照合・認識診断** lets you check the UID-specific preparation without changing the tag.
-4. Choose **amiiboを書き込む** to write. Review the confirmation and keep the tag still until the app reports that writing and readback are complete.
-5. On Switch 2, open **System Settings → amiibo** and start owner registration to check recognition. You can cancel at the Mii prompt. [Nintendo’s amiibo instructions (Japanese)](https://support.nintendo.com/jp/switch2/accessory/amiibo/index.html)
-
 > [!IMPORTANT]
-> Writing dedicates the tag to the selected figure. The capability container, page locks, and final configuration lock include permanent changes. If the operation stops, keep the same tag, PC, and source files. Use the detailed log and local checkpoint to check the state before trying again.
+> Choose the figure before writing. Permanent locks dedicate the tag to that figure. If writing stops, keep the same tag, PC, and source files so ProMiibo can check its saved progress.
 
-## Hardware results
+1. Connect the controller over USB. Choose **USB接続確認** to check the connection, then select your key file and BIN. **ファイルを検証** authenticates the input offline.
+2. Place the blank tag over the controller’s central NFC touchpoint. **書き込み前の照合・認識診断** lets you check the UID-specific preparation without changing the tag.
+3. Choose **amiiboを書き込む** to write. Review the confirmation and keep the tag still until the app reports that writing and readback are complete.
+4. On Switch 2, open **System Settings → amiibo** and start owner registration to check recognition. You can cancel at the Mii prompt. [Nintendo’s amiibo instructions (Japanese)](https://support.nintendo.com/jp/switch2/accessory/amiibo/index.html)
 
-| Capability | Evidence |
-| --- | --- |
-| USB NFC read/write | With controller firmware **2.1.4**, the staged tools read a physical amiibo and a blank tag, wrote ordinary pages, and verified their restoration. |
-| Switch 2 recognition | After final configuration, both read modes matched all **540 readable bytes**. The console recognized **one personalized tag** and prompted for an owner Mii. Owner-registration writeback and game-specific use remain unverified. |
-| Integrated Windows GUI | Uses the operations tested on hardware. A synthetic end-to-end test covers cancellation before writing, personalization, and verification without rewriting a completed tag. A fresh tag has yet to be tested end to end through the GUI. |
-| Bluetooth LE | Passive advertisement discovery is implemented. NFC reads and writes currently use USB. |
+![ProMiibo’s Japanese Windows interface with USB status, key and BIN selectors, NFC actions, and a diagnostic log](docs/images/promiibo-windows.png)
 
-The [hardware log](docs/progress.md) records each intermediate tag configuration, controller response, and console observation. The [protocol notes](docs/protocol.md) describe the USB packets and readback checks.
+**Current support.** A Switch 2 recognized one tag written with the staged tools over USB (controller firmware 2.1.4). The GUI uses the same operations and has passed synthetic end-to-end tests. A full GUI run on a fresh physical tag, owner-registration writeback, and in-game use remain unverified. [Hardware test notes](docs/progress.md)
 
 ## Build from source
 
