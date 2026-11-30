@@ -51,7 +51,7 @@ internal sealed class Desktop : Form
         AddAction("白紙タグを確認","check-blank");
         AddAction("amiiboを読む","inspect");
         AddAction("ファイルを検証","verify");
-        AddAction("書き込み前の照合","prepare");
+        AddAction("書き込み前の照合・認識診断","prepare");
         AddAction("通常領域を書いて復元","trial-user-area");
         AddAction("Switch 2照合用に一時書込","console-check");
         AddAction("照合後に白紙へ復元","restore-user-area");

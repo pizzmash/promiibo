@@ -128,13 +128,46 @@ internal static class AmiiboPlan
             int rc=Discovery.Run(exchange,ReadMode.Plain,data=>target=(byte[])data.Clone());
             if (rc!=0) return rc;
             Program.Log("tag_scan_finished");
-            int changed=Compare(keys,source,target);
+            int changed=Compare(keys,source,target,packed=>InspectCheckpoint(keys,target,packed));
             Program.Log("preparation_verified user_pages_differ="+changed+" tag_changes=none");
             return 0;
         }
         finally
         {
             foreach (var bytes in new[]{keys,source,target}) if (bytes!=null) Array.Clear(bytes,0,bytes.Length);
+        }
+    }
+
+    internal static string CcTransition(byte[] target, byte[] packed)
+    {
+        bool different=false;
+        for (int i=12;i<16;i++)
+        {
+            if ((target[i] & ~packed[i])!=0) return "requires_bit_clear";
+            different |= target[i]!=packed[i];
+        }
+        return different ? "set_only" : "identical";
+    }
+
+    static void InspectCheckpoint(byte[] keys, byte[] target, byte[] packed)
+    {
+        // Reconstruct precisely the bytes visible during the console check.
+        byte[] checkpoint=(byte[])target.Clone(), plain=null;
+        try
+        {
+            Array.Copy(packed,16,checkpoint,16,504);
+            string authentication;
+            try { plain=Transform(false,keys,checkpoint); authentication="accepted"; }
+            catch (InvalidDataException) { authentication="verifier_rejected"; }
+            Program.Log("checkpoint_analysis authentication="+authentication+
+                " cc_transition="+CcTransition(target,packed)+
+                " static_lock_match="+(target[10]==packed[10] && target[11]==packed[11])+
+                " tag_changes=none");
+        }
+        finally
+        {
+            Array.Clear(checkpoint,0,checkpoint.Length);
+            if (plain!=null) Array.Clear(plain,0,plain.Length);
         }
     }
 

@@ -191,6 +191,14 @@ internal static class Checks
         status[2] = 1;
         Reject(true,status,"wrong transport");
         Assert(Protocol.UserPages(4,126) && Protocol.UserPages(129,1),"complete user range");
+        var ccBefore=new byte[16];
+        var ccAfter=new byte[16];
+        ccBefore[12]=ccAfter[12]=0xe1;
+        Assert(AmiiboPlan.CcTransition(ccBefore,ccAfter)=="identical","unchanged CC");
+        ccAfter[12]=0xf1;
+        Assert(AmiiboPlan.CcTransition(ccBefore,ccAfter)=="set_only","one-way CC transition");
+        ccAfter[15]=1; ccBefore[15]=2;
+        Assert(AmiiboPlan.CcTransition(ccBefore,ccAfter)=="requires_bit_clear","incompatible CC transition");
         Assert(!Protocol.UserPages(3,2) && !Protocol.UserPages(129,2) &&
             !Protocol.UserPages(4,int.MaxValue) && !Protocol.UserPages(4,0),"protected range or overflow");
         for (int page=130; page<=134; page++) Assert(!Protocol.UserPages(page,1),"excluded page " + page);
