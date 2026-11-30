@@ -38,6 +38,85 @@ internal static class CcTrial
         finally { Array.Clear(original,0,original.Length); }
     }
 
+    internal static int SetCredentials(Func<byte[],byte[]> exchange,string dir)
+    {
+        using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+        {
+            string attempted=Path.Combine(dir,"credential.attempted");
+            if (File.Exists(attempted)) throw new IOException("Credentials already attempted; use cc-read-modes.");
+            if (new[]{"page06","pages06_07","userarea","cc"}.Any(name=>File.Exists(Path.Combine(dir,name+".pending"))))
+                throw new IOException("Finish pending trials first.");
+            byte[] record=File.ReadAllBytes(Path.Combine(dir,"cc.completed"));
+            byte[] baseline=PageTrial.Read(exchange);
+            try
+            {
+                CheckRestored(baseline,record);
+                int rc=Discovery.Run(exchange,onDetected:tag=>{
+                    BlankTrial.ProbeBoundPage03(exchange,tag,baseline);
+                    BlankTrial.StageCredentials(exchange,baseline,record);
+                    UserAreaTrial.Publish(attempted,record);
+                    Program.Log("command=commit_credentials pages=85h-86h");
+                    PageTrial.Commit(exchange);
+                });
+                if (rc!=0) return rc;
+                UserAreaTrial.VerifyRead(exchange,baseline);
+                Program.Log("credential_commit_acknowledged readable_image_match=yes");
+            }
+            finally { Array.Clear(baseline,0,baseline.Length); }
+        }
+        return CompareReadModes(exchange,dir);
+    }
+
+    internal static int CredentialConsole(Func<byte[],byte[]> exchange,string dir,string keyPath,string binPath,bool restore)
+    {
+        using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+        {
+            byte[] record=File.ReadAllBytes(Path.Combine(dir,"cc.completed"));
+            if (!record.SequenceEqual(File.ReadAllBytes(Path.Combine(dir,"credential.attempted"))))
+                throw new InvalidDataException("Credential checkpoint identity mismatch.");
+            string path=Path.Combine(dir,"credential-console.pending");
+            if (File.Exists(path)!=restore) throw new IOException(restore ? "No pending console trial." : "Restore the pending console trial first.");
+            byte[] keys=null,source=null,current=null,original=null,prepared=null;
+            try
+            {
+                try { keys=AmiiboPlan.Input(keyPath,160,Files.Keys); source=AmiiboPlan.Input(binPath,540,Files.Image); }
+                catch { throw new InvalidDataException("Unable to load selected inputs."); }
+                current=PageTrial.Read(exchange);
+                if (!HasCc(current,Figure)) throw new InvalidDataException("Expected figure CC.");
+                original=Original(current,record);
+                prepared=(byte[])original.Clone();
+                AmiiboPlan.Compare(keys,source,original,packed=>Array.Copy(packed,12,prepared,12,508));
+                if (!UserAreaTrial.Digest(prepared).SequenceEqual(record.Skip(32)))
+                    throw new InvalidDataException("The selected source differs from the previous CC trial.");
+                Array.Copy(Figure,0,original,12,4);
+                if (restore)
+                {
+                    if (!File.ReadAllBytes(path).SequenceEqual(record)) throw new InvalidDataException("Trial record mismatch.");
+                    UserAreaTrial.CheckPartial(current,original,prepared);
+                    UserAreaTrial.Transfer(exchange,original,current,original,true,true);
+                    File.Delete(path);
+                    Program.Log("credential_console_restored user_pages_match=yes cc=figure");
+                }
+                else
+                {
+                    CheckRestored(current,record);
+                    int rc=Discovery.Run(exchange,onDetected:tag=>TagReader.Inspect(exchange,tag,ReadMode.Amiibo,
+                        image=>{ if (!image.SequenceEqual(current)) throw new InvalidDataException("Figure-mode baseline mismatch."); },true));
+                    if (rc!=0) return rc;
+                    UserAreaTrial.Publish(path,record);
+                    UserAreaTrial.Transfer(exchange,original,current,prepared,false,true);
+                    Program.Log("credential_console_ready full_readback_match=yes");
+                }
+                return 0;
+            }
+            finally
+            {
+                foreach (var data in new[]{keys,source,current,original,prepared})
+                    if (data!=null) Array.Clear(data,0,data.Length);
+            }
+        }
+    }
+
     internal static int CompareReadModes(Func<byte[],byte[]> exchange,string dir)
     {
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))

@@ -86,6 +86,23 @@ internal static class BlankTrial
         StageRecord(exchange,image,desired,3,1);
     }
 
+    internal static void StageCredentials(Func<byte[],byte[]> exchange,byte[] image,byte[] ccRecord)
+    {
+        CcTrial.CheckRestored(image,ccRecord);
+        var desired=(byte[])image.Clone();
+        try
+        {
+            // Physical offsets skip BCC0 at byte 3.
+            int[] offsets={1,2,4,5,6,7};
+            for (int i=0;i<4;i++)
+                desired[532+i]=(byte)(image[offsets[i]] ^ image[offsets[i+2]] ^ (i%2==0 ? 0xaa : 0x55));
+            desired[536]=desired[537]=0x80;
+            desired[538]=desired[539]=0;
+            StageRecord(exchange,image,desired,0x85,2);
+        }
+        finally { Array.Clear(desired,0,desired.Length); }
+    }
+
     static void StageRecord(Func<byte[],byte[]> exchange, byte[] image, byte[] desired, int targetPage,int pages)
     {
         int length=pages*4;

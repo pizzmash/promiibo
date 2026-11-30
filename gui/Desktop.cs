@@ -57,6 +57,8 @@ internal sealed class Desktop : Form
         AddAction("照合後に白紙へ復元","restore-user-area");
         AddAction("承認済みタグのCC試験","cc-trial");
         AddAction("CC試験の確認・通常領域復元","cc-recover");
+        AddAction("認証設定後の本体照合","credential-console");
+        AddAction("認証設定後の通常領域復元","credential-restore");
         AddAction("白紙タグで書き込み試験","test-page06");
         panel.Controls.Add(result,0,5);
         panel.Controls.Add(progress,0,6);
@@ -93,6 +95,7 @@ internal sealed class Desktop : Form
     {
         if (busy) return;
         bool files=cmd=="prepare" || cmd=="verify" || cmd=="trial-user-area" || cmd=="console-check" || cmd=="restore-user-area" || cmd=="cc-trial" || cmd=="cc-recover";
+        files |= cmd=="credential-console" || cmd=="credential-restore";
         if (files && (key.Text.Length==0 || dump.Text.Length==0))
         { result.Text="鍵ファイルとamiibo BINを選択してください。"; return; }
         if (cmd=="test-page06" && MessageBox.Show(this,
@@ -117,8 +120,8 @@ internal sealed class Desktop : Form
         {
             int rc=await Task.Run(()=>Program.Run(args,cmd=="cc-trial"));
             if (rc==0)
-                result.Text=cmd=="cc-recover" ? "通常領域の復元完了。タグを離せます。" :
-                    (cmd=="console-check" || cmd=="cc-trial") ? "タグを離せます。Switch 2で読み取りを確認してください。" :
+                result.Text=(cmd=="cc-recover" || cmd=="credential-restore") ? "通常領域の復元完了。タグを離せます。" :
+                    (cmd=="console-check" || cmd=="cc-trial" || cmd=="credential-console") ? "タグを離せます。Switch 2で読み取りを確認してください。" :
                     cmd=="restore-user-area" ? "復元完了。タグを離せます。" :
                     cmd=="prepare" ? "新しいUIDで再認証できました。タグへの変更はありません。" :
                     (cmd=="test-page06" || cmd=="trial-user-area") ? "タグを離せます。試験前の内容と全ページが一致しました。" : label+"が完了しました。";

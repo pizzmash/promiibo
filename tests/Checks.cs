@@ -294,6 +294,19 @@ internal static class Checks
         Array.Copy(figure,12,restored,12,4);
         CcTrial.CheckRestored(restored,record);
         Assert(true,"restored CC tag eligible for read comparison");
+        var fake=(byte[])blank.Clone();
+        Array.Copy(new byte[]{4,1,2,0x8f,4,8,16,32,60},fake,9);
+        var fakeRecord=UserAreaTrial.Digest(fake).Concat(new byte[32]).ToArray();
+        Array.Copy(figure,12,fake,12,4);
+        staged.Clear();
+        BlankTrial.StageCredentials(request=>{
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },fake,fakeRecord);
+        Assert(staged.Count==454 && staged.Skip(21).Take(11).SequenceEqual(
+            new byte[]{1,133,8,0xaf,0x5f,0xbe,0x7d,128,128,0,0}) &&
+            staged.Skip(32).All(v=>v==0) && staged.Skip(13).Take(4).SequenceEqual(fake.Skip(16).Take(4)) &&
+            staged.Skip(17).Take(4).SequenceEqual(fake.Skip(16).Take(4)),"synthetic UID credential record limited to pages 85h and 86h");
         staged.Clear();
         BlankTrial.StageCc(request=>{
             staged.AddRange(request.Skip(12));
