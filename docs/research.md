@@ -1,0 +1,38 @@
+# Research notes · 2026-11-30
+
+## Evidence and transport choice
+
+“Documented” describes an upstream observation or a chip specification. No controller exchange has yet been reproduced by ProMiibo.
+
+| Topic | Documented evidence | Engineering decision or open question |
+|---|---|---|
+| USB identity | The Pro 2 exposes 057e:2069. The vendor command interface is interface 1 with bulk transfers. The HID input interface serves a different purpose. | Prefer USB. Enumerate present device instances and inspect the installed service for MI_01. Windows driver binding and endpoint descriptors need local evidence. [Linux driver](https://github.com/novakpetya/linux-switch2), [Switch 2 Pro Controller](https://switch2brew.org/wiki/Pro_Controller), [Windows host implementation](https://github.com/revelation-7/ProCon2Win/blob/main/libs/ns2input/ns2input.c) |
+| BLE | Nintendo manufacturer advertisement data, custom GATT command/response characteristics and nonstandard pairing. A display name alone cannot establish identity. | A Windows GATT backend would need discovery, notification subscription and pairing validation. No BLE transport implemented. [Bluetooth research](https://github.com/ndeadly/switch2_controller_research/blob/a3306b473acff0d6844fb1e288883a3940df0baf/bluetooth_interface.md) |
+| NFC | Family command 01 includes status 05, read device 06, write device 08, write buffer 14 and read buffer 15 (hex). Some entries are inferred by the upstream author. | Acknowledgement alone establishes neither RF activity nor completed I/O. Initialization order, feature selection, polling interval, cancellation, fragment layout and tag removal require correlated traces on this model. [Commands](https://github.com/ndeadly/switch2_controller_research/blob/a3306b473acff0d6844fb1e288883a3940df0baf/commands.md) |
+| Other captures | Upstream issue 1 discusses USB capture data for rumble. | Evidence of transport usage only. [Issue 1](https://github.com/ndeadly/switch2_controller_research/issues/1) |
+
+The original [Switchbrew wiki](https://switchbrew.org/), [Switch reverse-engineering project](https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering) and [Joy-Con Toolkit](https://github.com/CTCaer/jc_toolkit) provide historical context. Their MCU sequences and first-generation HID subcommands have no established applicability here.
+
+## NTAG215
+
+The manufacturer specifies 135 four-byte pages (540 bytes), including 504 bytes of user storage. The chip has a seven-byte UID. An NXP GET_VERSION response contains product and storage fields. A UID or a 540-byte buffer alone cannot identify the chip. READ returns four consecutive pages. WRITE addresses one page. These are RF commands and need a verified controller transport. [NXP data sheet, sections 8.5–8.8 and 10](https://www.nxp.com/docs/en/data-sheet/NTAG213_215_216.pdf)
+
+| Pages (hex) | Contents | Experiment policy |
+|---|---|---|
+| 00–02 | UID, check bytes, internal byte, static lock bits | Exclude |
+| 03 | Capability container | Exclude |
+| 04–81 | User data | Candidate range only |
+| 82 | Dynamic lock bytes and reserved byte | Exclude |
+| 83–86 | Configuration, password, PACK and reserved bytes | Exclude |
+
+Static and dynamic locks can permanently prevent later writes. Password protection (AUTH0 and ACCESS), configuration locking and the existing memory contents also affect eligibility. Reserved bits must be preserved. A trial requires positive tag identification, an unused tag under the operator's control, decoded protection state and a pre-write snapshot. An inconclusive read must inhibit writes. No tag write command is exposed.
+
+## Files and cryptography
+
+[amiitool](https://github.com/socram8888/amiitool) provides pack/unpack and integrity verification. It separates the encrypted payload (AES-CTR) from keyed integrity checks (HMAC-SHA256 for tag and data). Its internal layout differs from physical page order. UID-dependent key derivation means a byte-for-byte copy onto another tag is insufficient. A full physical dump is 540 bytes. The authenticated processing span used by amiitool is 520 bytes. A combined key file has two 80-byte records. File length alone cannot authenticate either input. [Key layout](https://github.com/socram8888/amiitool/blob/master/include/nfc3d/keygen.h), [pack/unpack](https://github.com/socram8888/amiitool/blob/master/amiibo.c)
+
+[PyAmiibo](https://github.com/tobywf/pyamiibo) is a Python alternative under GPLv3. The preferred candidate for later integration is MIT-licensed amiitool with its crypto dependencies reviewed at the selected revision. No upstream implementation, key material or tag dump is bundled. Switch 2 acceptance and any required personalization or permanent lock settings remain unverified.
+
+## Implementation choice
+
+C# and the Windows .NET Framework compiler build a small Windows executable without restoring packages. Configuration Manager and WinUSB expose native device identity, descriptors, transfer results and timeouts. This avoids bundling libusb or requiring Python on the target PC and can also support a later asynchronous desktop GUI. A driver associated with the vendor interface remains a prerequisite for command traffic. [WinUSB guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/using-winusb-api-to-communicate-with-a-usb-device)

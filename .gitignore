@@ -1,0 +1,16 @@
+/dist/
+/logs/
+/private/
+bin/
+obj/
+*.bin
+*.BIN
+*.log
+*.jsonl
+*.pcap*
+*.etl
+*.dmp
+*.exe
+*.dll
+*.pdb
+.vs/
