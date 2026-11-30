@@ -51,7 +51,7 @@ internal static class BlankTrial
     }
 
     // Transfer a baseline-only record to the controller. No tag commit command.
-    internal static void StageBaseline(Func<byte[],byte[]> exchange, byte[] image)
+    internal static void StageBaseline(Func<byte[],byte[]> exchange, byte[] image, bool testPattern = false)
     {
         if (CheckProfile(image) != "pass") throw new InvalidDataException("Expected blank trial profile.");
         const int targetPage = 6;
@@ -68,7 +68,8 @@ internal static class BlankTrial
         stage[21] = 1;
         stage[22] = targetPage;
         stage[23] = 4;
-        Array.Copy(image,targetPage*4,stage,24,4);
+        if (testPattern) Array.Copy(PageTrial.Marker,0,stage,24,4);
+        else Array.Copy(image,targetPage*4,stage,24,4);
         try
         {
             for (int offset=0; offset<stage.Length;)
@@ -79,7 +80,7 @@ internal static class BlankTrial
                 request[8]=(byte)offset; request[9]=(byte)(offset >> 8);
                 request[10]=(byte)count;
                 Array.Copy(stage,offset,request,12,count);
-                Program.Log("command=stage_baseline offset=" + offset + " count=" + count);
+                Program.Log("command=stage_page06 offset=" + offset + " count=" + count);
                 try { TagReader.Command(exchange,request); }
                 finally { Array.Clear(request,0,request.Length); }
                 offset+=count;

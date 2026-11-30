@@ -76,6 +76,81 @@ internal static class Checks
         header[51]=1; header[53]=3;
         Assert(TagReader.Summary(header,detected,true).Contains("read_bytes=16"),"four-page metadata and UID check");
     }
+    static void TestReversibleTrial()
+    {
+        byte[] image = new byte[540];
+        image[0]=4; image[3]=0x8c; image[527]=255;
+        Array.Copy(new byte[]{225,16,62,0,3,0,254,0},0,image,12,8);
+        byte[] baseline=(byte[])image.Clone();
+        byte[] operation=null;
+        var staged=new System.Collections.Generic.List<byte>();
+        byte state=0;
+        int commits=0;
+        bool interrupt=true;
+        Func<byte[],byte[]> exchange = request => {
+            byte cmd=request[3];
+            byte[] reply={1,1,0,cmd,0,248,0,0};
+            switch (cmd)
+            {
+                case 3: state=9; break;
+                case 4: state=0; break;
+                case 5:
+                    Array.Resize(ref reply,69);
+                    reply[8]=state; reply[16]=7;
+                    Array.Copy(image,0,reply,17,3);
+                    break;
+                case 6:
+                    bool full=request[18]==3;
+                    operation=new byte[full ? 600 : 64];
+                    operation[0]=4; operation[7]=7;
+                    Array.Copy(image,0,operation,8,3);
+                    Array.Copy(request,18,operation,51,9);
+                    Array.Copy(image,full ? 0 : 12,operation,60,full ? 540 : 4);
+                    state=4; break;
+                case 0x15:
+                    int offset=request[8] | request[9]<<8;
+                    int length=Math.Min(89,operation.Length-offset);
+                    Array.Resize(ref reply,100);
+                    reply[8]=(byte)(offset+length==operation.Length ? 1 : 0);
+                    reply[9]=(byte)length;
+                    Array.Copy(operation,offset,reply,11,length);
+                    break;
+                case 0x14:
+                    if (request[8]==0 && request[9]==0) staged.Clear();
+                    staged.AddRange(request.Skip(12)); break;
+                case 8:
+                    if (staged.Count!=454 || staged[21]!=1 || staged[22]!=6 || staged[23]!=4 ||
+                        !staged.Skip(13).Take(4).SequenceEqual(baseline.Skip(16).Take(4)) ||
+                        !staged.Skip(17).Take(4).SequenceEqual(baseline.Skip(16).Take(4)))
+                        throw new Exception("Unsafe trial record");
+                    staged.CopyTo(24,image,24,4); commits++; state=5;
+                    if (interrupt) { interrupt=false; throw new IOException("Injected lost commit acknowledgement"); }
+                    break;
+                default: throw new Exception("Unexpected trial command");
+            }
+            return reply;
+        };
+        string dir=Path.Combine(Path.GetTempPath(),"promiibo-test-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            try { PageTrial.Run(exchange,dir); throw new Exception("Lost ACK accepted"); }
+            catch (IOException) { Assert(commits==1 && File.Exists(Path.Combine(dir,"page06.pending")),
+                "lost ACK preserves recovery record"); }
+            image[1]^=1; image[3]^=1;
+            try { PageTrial.Run(exchange,dir); throw new Exception("Different tag accepted"); }
+            catch (InvalidDataException) { Assert(commits==1,"different tag never written during recovery"); }
+            image[1]^=1; image[3]^=1;
+            Assert(PageTrial.Run(exchange,dir)==0 && commits==2 && image.SequenceEqual(baseline),
+                "recovery restores original full image");
+            Assert(PageTrial.Run(exchange,dir)==0 && commits==4 && image.SequenceEqual(baseline) &&
+                !File.Exists(Path.Combine(dir,"page06.pending")),"full trial and verified restoration");
+        }
+        finally
+        {
+            foreach (string name in new[]{"page06.pending","page06.lock"}) File.Delete(Path.Combine(dir,name));
+            if (Directory.Exists(dir)) Directory.Delete(dir);
+        }
+    }
     static int Main()
     {
         Assert(BitConverter.ToString(Protocol.Request(false)) == "10-91-00-01-00-00-00-00","firmware request");
@@ -121,6 +196,7 @@ internal static class Checks
         }
         catch (IOException) { Assert(commands.SequenceEqual(new byte[] {4,3,5,4}),"stop attempted after failed poll"); }
         TestTagReader();
+        TestReversibleTrial();
         var blank = new byte[540];
         blank[0] = 4; blank[3] = 0x8c; blank[527] = 255;
         Array.Copy(new byte[] {225,16,62,0,3,0,254,0},0,blank,12,8);

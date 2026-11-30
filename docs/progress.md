@@ -35,3 +35,5 @@ Next physical test: check-blank reads two independent sessions, compares the ent
 At 10:32:09 UTC check-blank returned two identical 540-byte snapshots, both with the empty trial profile. Stop was acknowledged after each scan. Next experiment: probe-prepare compares a UID-bound single-page result with page 03 of a checked blank baseline, then compares a fresh 540-byte read.
 
 At 10:34:45 UTC probe-prepare on the operator-provided blank returned a single 64-byte operation buffer and matched the baseline UID, range and page 03. Both independent 540-byte reads were identical and passed the trial profile. All stops acknowledged. Next, probe-stage will send a baseline-only record to the controller and stop without NFC 08. Physical staging and physical writes remain unverified.
+
+The 10:37:48 UTC probe-stage run acknowledged all six baseline-only chunks and the final stop. The two 540-byte reads matched. No NFC 08 was sent. A page 06 pattern-and-restore command is now built. Synthetic tests cover lost commit acknowledgement, recovery tag mismatch, restoration and full-image comparison. The first physical commit is pending.
