@@ -33,4 +33,4 @@ See [research](docs/research.md), [protocol](docs/protocol.md), [architecture](d
 
 Use `ble-scan` for experimental passive Pro 2 advertisement detection on Windows. GATT command transport and NFC remain unverified.
 
-Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. Physical tag detection is pending.
+Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. One operator-placed tag was detected with a seven-byte UID. Chip identification and memory access remain unverified.
