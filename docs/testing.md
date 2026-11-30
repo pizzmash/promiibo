@@ -39,7 +39,7 @@ For a controlled recovery exercise, pause-page06 writes the single-page test mar
 
 On Windows x64, scripts/package.ps1 builds the CLI, obtains amiitool r2, verifies its archive checksum and runs scripts/test-verifier.ps1 against the packaged binary. An existing upstream ZIP can be passed via -Archive. The verifier test generates synthetic data and keys under a temporary directory and tests successful strict verification and rejection of a corrupted authenticated byte. The resulting CLI ZIP includes the helper and its notices.
 
-The package build runs Checks.exe --amiitool with the pinned helper. This synthetic integration test changes the target UID, recomputes and verifies both HMACs via amiitool, checks other decoded bytes and rejects a changed ciphertext. GUI verification with user-provided files: select both paths, click ファイルを検証, then present a blank tag and click 書き込み前の照合. No file paths, plaintext, UID values or keys are written to diagnostic logs by these operations.
+The package build runs Checks.exe --amiitool with the pinned helper. This synthetic integration test changes the target UID, recomputes and verifies both HMACs via amiitool, checks other decoded bytes and rejects a changed ciphertext. GUI verification with user-provided files: select both paths, click Verify files, then present a blank tag and click Check before writing. No file paths, plaintext, UID values or keys are written to diagnostic logs by these operations.
 
 Local desktop smoke test on 2026-11-30: launched ProMiibo.exe and activated USB接続確認. The form reported USB接続済み, firmware=2.1.4, and completion. Verification with operator-selected real files remains pending.
 
