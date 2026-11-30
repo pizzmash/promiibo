@@ -76,10 +76,11 @@ internal static class TagReader
             Thread.Sleep(100);
         }
     }
-    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo, Action<byte[]> observeImage = null)
+    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo, Action<byte[]> observeImage = null, bool bindUid=false)
     {
         bool headerOnly = mode == ReadMode.AmiiboHeader;
         byte[] descriptor = (byte[])(headerOnly ? HeaderRead : BeginRead).Clone();
+        if (bindUid) Array.Copy(detected,17,descriptor,10,7);
         descriptor[17] = (byte)(mode == ReadMode.Plain ? 0 : 1);
         Program.Log("command=nfc_read_pages mode=" + mode);
         Command(exchange, descriptor);

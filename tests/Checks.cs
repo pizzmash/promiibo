@@ -288,6 +288,12 @@ internal static class Checks
         wrong=(byte[])figure.Clone(); wrong[1]^=1; wrong[3]^=1;
         try { CcTrial.Original(wrong,record); throw new Exception("Wrong tag accepted"); }
         catch (InvalidDataException) { Assert(true,"CC recovery binds the original tag"); }
+        try { CcTrial.CheckRestored(figure,record); throw new Exception("Unrestored tag accepted"); }
+        catch (InvalidDataException) { Assert(true,"read comparison requires restored ordinary pages"); }
+        var restored=(byte[])blank.Clone();
+        Array.Copy(figure,12,restored,12,4);
+        CcTrial.CheckRestored(restored,record);
+        Assert(true,"restored CC tag eligible for read comparison");
         staged.Clear();
         BlankTrial.StageCc(request=>{
             staged.AddRange(request.Skip(12));

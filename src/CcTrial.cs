@@ -26,6 +26,50 @@ internal static class CcTrial
         finally { Array.Clear(candidate,0,candidate.Length); }
     }
 
+    internal static void CheckRestored(byte[] observed,byte[] record)
+    {
+        if (record.Length!=64 || !HasCc(observed,Figure)) throw new InvalidDataException("Expected restored CC trial tag.");
+        var original=Original(observed,record);
+        try
+        {
+            if (!observed.Skip(16).SequenceEqual(original.Skip(16)) || observed[528]!=0)
+                throw new InvalidDataException("Expected restored ordinary pages and unrestricted authentication attempts.");
+        }
+        finally { Array.Clear(original,0,original.Length); }
+    }
+
+    internal static int CompareReadModes(Func<byte[],byte[]> exchange,string dir)
+    {
+        using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+        {
+            var record=File.ReadAllBytes(Path.Combine(dir,"cc.completed"));
+            byte[] first=null;
+            try
+            {
+                int rc=Discovery.Run(exchange,onDetected:tag=>
+                {
+                    TagReader.Inspect(exchange,tag,ReadMode.Plain,image=>{
+                        CheckRestored(image,record);
+                        first=(byte[])image.Clone();
+                    },true);
+                    Program.Log("cc_mode_plain=verified");
+                });
+                if (rc!=0) return rc;
+                return Discovery.Run(exchange,onDetected:tag=>
+                {
+                    if (!first.Take(3).Concat(first.Skip(4).Take(4)).SequenceEqual(tag.Skip(17).Take(7)))
+                        throw new InvalidDataException("Tag changed between reads.");
+                    Program.Log("cc_mode_figure=attempt");
+                    TagReader.Inspect(exchange,tag,ReadMode.Amiibo,image=>{
+                        if (!first.SequenceEqual(image)) throw new InvalidDataException("Read modes returned different images.");
+                    },true);
+                    Program.Log("cc_mode_figure=verified full_readback_match=yes");
+                });
+            }
+            finally { if (first!=null) Array.Clear(first,0,first.Length); }
+        }
+    }
+
     internal static int Run(Func<byte[],byte[]> exchange,string keyPath,string binPath,bool recover)
     {
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");

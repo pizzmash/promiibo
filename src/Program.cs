@@ -32,9 +32,9 @@ internal static class Program
             return AmiiboPlan.VerifyFiles(args[1],args[2]);
         if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
         bool prepare=args.Length==3 && (new[]{"prepare","trial-user-area","console-check","restore-user-area","cc-recover"}.Contains(args[0]) || (ccConfirmed && args[0]=="cc-trial"));
-        if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","ble-scan"}.Contains(args[0])))
+        if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","cc-read-modes","ble-scan"}.Contains(args[0])))
         {
-            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | ble-scan | trial-user-area <keys> <dump> | prepare <keys> <dump> | verify <keys> <dump> [trusted-amiitool.exe]");
+            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | cc-read-modes | ble-scan | trial-user-area <keys> <dump> | prepare <keys> <dump> | verify <keys> <dump> [trusted-amiitool.exe]");
             return args.Length == 1 && args[0] == "--help" ? 0 : 2;
         }
         try
@@ -57,6 +57,8 @@ internal static class Program
                 if (args[0] == "status") Query(usb.Exchange, true);
                 switch (args[0])
                 {
+                    case "cc-read-modes": return CcTrial.CompareReadModes(usb.Exchange,
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo"));
                     case "trial-user-area": return UserAreaTrial.Run(usb.Exchange,args[1],args[2]);
                     case "cc-trial": return CcTrial.Run(usb.Exchange,args[1],args[2],false);
                     case "cc-recover": return CcTrial.Run(usb.Exchange,args[1],args[2],true);

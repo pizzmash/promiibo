@@ -54,3 +54,5 @@ After the console rejection, run prepare again with the same source and restored
 ### Single-tag CC checkpoint
 
 Use the CC trial GUI button only with the designated trial tag. Confirm its physical identity before starting. Other tags must be away from the reader. Wait for cc_console_ready before removal. On success test the first console recognition prompt, cancel without saving, then select the CC recovery action using the same tag and files. On interruption use the recovery action directly. Recovery first reads the physical tag, reports factory or figure CC and can restore the ordinary user pages. It never reissues the CC record. A completed marker prevents starting another tag in this local trial. Earlier versions cannot restore this checkpoint. The CC change cannot be undone. [Public figure layout](https://www.3dbrew.org/wiki/Amiibo)
+
+After CC recovery, cc-read-modes needs only the same tag and the PC with its completed recovery record. Expected milestones are cc_mode_plain=verified and cc_mode_figure=attempt, followed by either a matching full readback or a controller status/error. It sends no tag writes and reads no files containing keys or figure data.
