@@ -48,13 +48,13 @@ internal static class PageTrial
         if (result!=0) throw new IOException("Target not present for write.");
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange, bool twoPages = false)
+    internal static int Run(Func<byte[],byte[]> exchange, bool twoPages = false, bool pauseAfterMarker = false)
     {
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");
-        return Run(exchange,dir,twoPages);
+        return Run(exchange,dir,twoPages,pauseAfterMarker);
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange, string dir, bool twoPages = false)
+    internal static int Run(Func<byte[],byte[]> exchange, string dir, bool twoPages = false, bool pauseAfterMarker = false)
     {
         Directory.CreateDirectory(dir);
         int length = twoPages ? 8 : 4;
@@ -69,6 +69,8 @@ internal static class PageTrial
             try
             {
                 bool recovering=File.Exists(journal);
+                if (pauseAfterMarker && (recovering || twoPages))
+                    throw new InvalidDataException("Finish the pending trial before starting a recovery exercise.");
                 if (recovering) Array.Clear(baseline,PageOffset,length);
                 if (BlankTrial.CheckProfile(baseline)!="pass") throw new InvalidDataException("Expected a verified blank trial tag.");
                 byte[] digest;
@@ -104,6 +106,11 @@ internal static class PageTrial
                     Write(exchange,baseline,true,length);
                     Verify(Read(exchange),baseline,true,length);
                     Program.Log(label+"_marker_verified all_other_pages_match=yes");
+                    if (pauseAfterMarker)
+                    {
+                        Program.Log("checkpoint_verified restore_pending=yes resume=test-page06");
+                        return 0;
+                    }
                 }
                 Write(exchange,baseline,false,length);
                 Verify(Read(exchange),baseline,false,length);

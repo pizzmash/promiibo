@@ -144,6 +144,13 @@ internal static class Checks
                 "recovery restores original full image");
             Assert(PageTrial.Run(exchange,dir,twoPages)==0 && commits==4 && image.SequenceEqual(baseline) &&
                 !File.Exists(Path.Combine(dir,twoPages ? "pages06_07.pending" : "page06.pending")),"full trial and verified restoration");
+            if (!twoPages)
+            {
+                Assert(PageTrial.Run(exchange,dir,false,true)==0 && commits==5 &&
+                    File.Exists(Path.Combine(dir,"page06.pending")),"checkpoint survives closing the writer");
+                Assert(PageTrial.Run(exchange,dir)==0 && commits==6 && image.SequenceEqual(baseline),
+                    "reopened trial restores checkpoint");
+            }
         }
         finally
         {

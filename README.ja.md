@@ -24,10 +24,10 @@ scanはWindows上に存在するUSBデバイスからVID 057E・PID 2069を探�
 
 ## ファイル検証とビルド
 
-verifyは利用者が指定する鍵・540バイトのダンプと信頼できるWindows版amiitoolを使って、タグに触れずにファイルを検証します。書式とUIDチェックバイトを確認し、amiitoolの認証結果を表示します。復号データは保存しません。鍵・ダンプ・amiitoolは同梱していません。
+verifyは利用者が指定する鍵・540バイトのダンプと配布ZIP同梱のWindows版amiitool r2を使って、タグに触れずにファイルを検証します。書式とUIDチェックバイトを確認し、amiitoolの認証結果を表示します。復号データは保存しません。鍵とダンプは利用者が用意します。
 
 ```powershell
-.\dist\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin" "D:\tools\amiitool.exe"
+.\dist\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin"
 powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
 ```
 
@@ -45,4 +45,4 @@ USBでタグ探索を試すには、未使用のNTAG215をコントローラー�
 
 `probe-prepare` は未使用タグのUIDを指定し、ページ03の読み取り結果と前後の全ページの一致を確認します。
 
-`test-page06` は未使用タグ専用の実書き込み試験です。通常ページ06の4バイトを書き換えて全体を検証し、元に戻して再照合します。単一ページは復元後に全540バイトが一致しました。2ページを対象とする `test-pages06-07` は実機検証待ちです。中断した場合は、同じPCと同じタグで再実行して復旧状態を確認します。[実機試験手順](docs/testing.md)
+`test-page06` は未使用タグ専用の実書き込み試験です。通常ページ06の4バイトを書き換えて全体を検証し、元に戻して再照合します。単一ページは復元後に全540バイトが一致しました。2ページを対象とする `test-pages06-07` も実機で復元後に全540バイトが一致しました。中断した場合は、同じPCと同じタグで再実行して復旧状態を確認します。[実機試験手順](docs/testing.md)

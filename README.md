@@ -23,10 +23,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\hardware-test.ps1
 
 Requires the Windows x64 .NET Framework 4.x compiler and runtime. Build only with scripts/build.ps1. The binary is dist/ProMiibo.Cli.exe. The Windows CI workflow packages this executable and notices into a ZIP suitable for a manually approved GitHub Release.
 
-For offline verification, supply a trusted local Windows build of amiitool and your own 160-byte combined key file and 540-byte physical dump. ProMiibo checks record structure and UID check bytes, invokes strict HMAC verification and discards the plaintext. This path runs independently of USB.
+For offline verification, use the bundled amiitool r2 verifier with your own 160-byte combined key file and 540-byte physical dump. ProMiibo checks record structure and UID check bytes, invokes strict HMAC verification and discards the plaintext. This path runs independently of USB.
 
 ```powershell
-.\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin" "D:\tools\amiitool.exe"
+.\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin"
 ```
 
 See [research](docs/research.md), [protocol](docs/protocol.md), [architecture](docs/architecture.md), [progress](docs/progress.md) and [日本語](README.ja.md).
@@ -39,4 +39,4 @@ Use `inspect` with an amiibo held on the logo to test read-only page access. The
 
 Use `inspect-blank` to request the same 135 pages without figure-password processing. Firmware 2.1.4 returned all 135 pages on the operator-provided blank tag in this mode. Use check-blank for a read-only comparison of two scans and a conservative blank-memory profile.
 
-The experimental test-page06 command writes and restores one ordinary user page on a verified empty trial tag. In the first physical test, only the four marker bytes differed and all 540 readable bytes matched after restoration. The two-page test-pages06-07 trial awaits hardware validation. See [test procedure and interruption recovery](docs/testing.md).
+The experimental test-page06 command writes and restores one ordinary user page on a verified empty trial tag. In the first physical test, only the four marker bytes differed and all 540 readable bytes matched after restoration. The two-page test-pages06-07 trial verified eight changed bytes and restored the entire readable image on the same tag. See [test procedure and interruption recovery](docs/testing.md).
