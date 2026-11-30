@@ -31,3 +31,5 @@ The next blank-tag experiment is inspect-blank on firmware 2.1.4. It changes onl
 At 10:28:58 UTC inspect-blank on firmware 2.1.4 returned all 540 tag bytes, UID matched and both check bytes passed. CC matched E1 10 3E, static and dynamic lock fields were zero, and AUTH0 was FF. Final scan stop was acknowledged. This was the same operator-provided blank used for the 07 48 figure-mode runs. A chip version response and physical write have not been observed.
 
 Next physical test: check-blank reads two independent sessions, compares the entire page images including UID and checks the initial trial profile in memory. It does not send a write command.
+
+At 10:32:09 UTC check-blank returned two identical 540-byte snapshots, both with the empty trial profile. Stop was acknowledged after each scan. Next experiment: probe-prepare compares a UID-bound single-page result with page 03 of a checked blank baseline, then compares a fresh 540-byte read.

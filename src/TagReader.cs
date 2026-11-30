@@ -17,7 +17,7 @@ internal static class TagReader
     const int PrefixSize = 60;
     const int ImageSize = 540;
 
-    static byte[] Command(Func<byte[],byte[]> exchange, byte[] request)
+    internal static byte[] Command(Func<byte[],byte[]> exchange, byte[] request)
     {
         byte[] reply = exchange(request);
         if (reply.Length < 8 || reply[0] != 1 || reply[3] != request[3] || reply[2] != 0)
@@ -63,13 +63,8 @@ internal static class TagReader
             throw new InvalidDataException("Invalid chunk length or final flag at offset " + offset);
         return count;
     }
-    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo, Action<byte[]> observeImage = null)
+    internal static void WaitForRead(Func<byte[],byte[]> exchange)
     {
-        bool headerOnly = mode == ReadMode.AmiiboHeader;
-        byte[] descriptor = (byte[])(headerOnly ? HeaderRead : BeginRead).Clone();
-        descriptor[17] = (byte)(mode == ReadMode.Plain ? 0 : 1);
-        Program.Log("command=nfc_read_pages mode=" + mode);
-        Command(exchange, descriptor);
         for (int attempt = 0; ; attempt++)
         {
             var status = Program.Query(exchange,true);
@@ -80,6 +75,15 @@ internal static class TagReader
             if (attempt >= 19) throw new IOException("Read did not reach completion state.");
             Thread.Sleep(100);
         }
+    }
+    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo, Action<byte[]> observeImage = null)
+    {
+        bool headerOnly = mode == ReadMode.AmiiboHeader;
+        byte[] descriptor = (byte[])(headerOnly ? HeaderRead : BeginRead).Clone();
+        descriptor[17] = (byte)(mode == ReadMode.Plain ? 0 : 1);
+        Program.Log("command=nfc_read_pages mode=" + mode);
+        Command(exchange, descriptor);
+        WaitForRead(exchange);
         var buffer = new byte[PrefixSize + (headerOnly ? 16 : ImageSize)];
         try
         {

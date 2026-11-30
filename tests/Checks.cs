@@ -125,6 +125,35 @@ internal static class Checks
         blank[0] = 4; blank[3] = 0x8c; blank[527] = 255;
         Array.Copy(new byte[] {225,16,62,0,3,0,254,0},0,blank,12,8);
         Assert(BlankTrial.CheckProfile(blank) == "pass","empty NDEF trial tag");
+        var selected = new byte[69];
+        selected[8]=9; selected[16]=7; selected[17]=4;
+        int probeCalls=0;
+        BlankTrial.ProbePreparation(delegate(byte[] request) {
+            probeCalls++;
+            byte sub=request[3];
+            if (sub==6 && probeCalls==1)
+            {
+                Assert(request.Length==27 && request[10]==4 && request[17]==0 &&
+                    request.Skip(18).SequenceEqual(new byte[]{1,3,3,0,0,0,0,0,0}),"UID-bound page 03 descriptor");
+                return new byte[]{1,1,0,6,0,248,0,0};
+            }
+            if (sub==5 && probeCalls==2)
+            {
+                var probeStatus=new byte[69]; probeStatus[0]=1; probeStatus[1]=1; probeStatus[3]=5; probeStatus[5]=248; probeStatus[8]=4;
+                return probeStatus;
+            }
+            if (sub!=21 || probeCalls!=3) throw new Exception("Unexpected command in preparation probe");
+            var reply=new byte[100];
+            reply[0]=1; reply[1]=1; reply[3]=21; reply[5]=248; reply[8]=1; reply[9]=64;
+            reply[11]=4; reply[18]=7; reply[19]=4; reply[62]=1; reply[63]=3; reply[64]=3;
+            Array.Copy(blank,12,reply,71,4);
+            return reply;
+        },selected,blank);
+        Assert(probeCalls==3,"preparation issues no staging or commit commands");
+        selected[17]=7;
+        try { BlankTrial.ProbePreparation(cmd => {throw new Exception("Unexpected transfer");},selected,blank);
+              throw new Exception("Tag swap accepted"); }
+        catch (InvalidDataException) { Assert(true,"preparation rejects tag change before transmission"); }
         foreach (int index in new[] {15,10,11,520,521,522,527,528,519,24})
         {
             blank[index] ^= 1;

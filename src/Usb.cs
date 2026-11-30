@@ -150,7 +150,9 @@ internal sealed class Usb : IDisposable
     public byte[] Exchange(byte[] request)
     {
         int count;
-        Program.Log("tx " + BitConverter.ToString(request));
+        int visible = request[0] == 1 && (request[3] == 6 || request[3] == 0x14) ? 8 : request.Length;
+        Program.Log("tx " + BitConverter.ToString(request,0,visible) +
+            (visible < request.Length ? " payload=redacted" : ""));
         Check(WinUsb_WritePipe(handle, output, request, request.Length, out count, IntPtr.Zero));
         if (count != request.Length) throw new IOException("Short bulk write.");
         byte[] response = new byte[Math.Max(512, packetSize)];

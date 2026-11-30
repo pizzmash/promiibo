@@ -22,9 +22,9 @@ internal static class Program
     static int Main(string[] args)
     {
         if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
-        if (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","ble-scan"}.Contains(args[0]))
+        if (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","ble-scan"}.Contains(args[0]))
         {
-            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | ble-scan | verify <keys> <dump> <trusted-amiitool.exe>");
+            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | ble-scan | verify <keys> <dump> <trusted-amiitool.exe>");
             return args.Length == 1 && args[0] == "--help" ? 0 : 2;
         }
         try
@@ -50,6 +50,7 @@ internal static class Program
                     case "discover": return Discovery.Run(usb.Exchange);
                     case "inspect": return Discovery.Run(usb.Exchange,ReadMode.Amiibo);
                     case "inspect-header": return Discovery.Run(usb.Exchange,ReadMode.AmiiboHeader);
+                    case "probe-prepare": return BlankTrial.Check(usb.Exchange,true);
                     case "check-blank": return BlankTrial.Check(usb.Exchange);
                     case "inspect-blank": return Discovery.Run(usb.Exchange,ReadMode.Plain);
                 }
