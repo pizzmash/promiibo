@@ -21,9 +21,10 @@ internal static class Program
     }
     static int Main(string[] args)
     {
+        if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
         if (args.Length != 1 || !new[] {"scan","probe","status"}.Contains(args[0]))
         {
-            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status");
+            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | verify <keys> <dump> <trusted-amiitool.exe>");
             return args.Length == 1 && args[0] == "--help" ? 0 : 2;
         }
         try
@@ -41,8 +42,8 @@ internal static class Program
             if (interfaces.Length != 1) throw new IOException("Expected exactly one command interface MI_01.");
             using (var usb = new Usb(interfaces[0]))
             {
-                Query(usb, false);
-                if (args[0] == "status") Query(usb, true);
+                Query(usb.Exchange, false);
+                if (args[0] == "status") Query(usb.Exchange, true);
             }
             return 0;
         }
@@ -52,10 +53,16 @@ internal static class Program
         catch (Exception e) { Log("error type=" + e.GetType().Name); }
         return 4;
     }
-    static void Query(Usb usb, bool status)
+    internal static void Query(Func<byte[],byte[]> exchange, bool status)
     {
         Log("command=" + (status ? "nfc_status" : "firmware_info"));
-        byte[] reply = usb.Exchange(Protocol.Request(status));
+        byte[] request = Protocol.Request(status);
+        byte[] reply = exchange(request);
+        if (reply.Length < 8 || reply[0] != request[0] || reply[1] != 1 || reply[2] != 0 || reply[3] != request[3])
+        {
+            Log("rx unrelated_or_short bytes=" + reply.Length);
+            throw new InvalidDataException("No matching command reply.");
+        }
         Log("rx bytes=" + reply.Length + " header=" + BitConverter.ToString(reply, 0, Math.Min(8,reply.Length)) +
             (reply.Length >= 8 ? " ack=" + reply[5].ToString("X2") : "") + " payload=redacted");
         Log(Protocol.Parse(status,reply));
