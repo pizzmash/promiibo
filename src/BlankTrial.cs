@@ -86,6 +86,19 @@ internal static class BlankTrial
         StageRecord(exchange,image,desired,3,1);
     }
 
+    internal static void StageDynamicLock(Func<byte[],byte[]> exchange,byte[] image,byte[] record)
+    {
+        if (StaticTrial.DynamicState(image,record)!="ready") throw new InvalidDataException("Expected unlocked dynamic fields.");
+        var desired=(byte[])image.Clone();
+        try
+        {
+            desired[520]=1; desired[521]=0; desired[522]=15;
+            desired[523]=0; // RFUI is written as zero, not its readback value.
+            StageRecord(exchange,image,desired,0x82,1);
+        }
+        finally { Array.Clear(desired,0,desired.Length); }
+    }
+
     internal static void StageStaticLock(Func<byte[],byte[]> exchange,byte[] image,byte[] record)
     {
         if (StaticTrial.State(image,record)!="ready") throw new InvalidDataException("Expected unlocked prepared tag.");

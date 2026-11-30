@@ -34,6 +34,7 @@ internal static class Program
         bool prepare=args.Length==3 && (new[]{"prepare","trial-user-area","console-check","restore-user-area","cc-recover"}.Contains(args[0]) || (ccConfirmed && args[0]=="cc-trial"));
         if (args.Length==2 && args[0]=="credential-trial" && args[1]=="--program-85-86") prepare=true;
         if (args.Length==2 && args[0]=="static-trial" && (args[1]=="--program-02" || args[1]=="--readback")) prepare=true;
+        if (args.Length==2 && args[0]=="dynamic-trial" && (args[1]=="--program-82" || args[1]=="--readback")) prepare=true;
         if (args.Length==3 && (args[0]=="credential-console" || args[0]=="credential-restore")) prepare=true;
         if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","cc-read-modes","ble-scan"}.Contains(args[0])))
         {
@@ -60,6 +61,8 @@ internal static class Program
                 if (args[0] == "status") Query(usb.Exchange, true);
                 switch (args[0])
                 {
+                    case "dynamic-trial": return StaticTrial.Run(usb.Exchange,
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo"),args[1]=="--program-82",true);
                     case "static-trial": return StaticTrial.Run(usb.Exchange,
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo"),args[1]=="--program-02");
                     case "credential-console":

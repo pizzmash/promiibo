@@ -319,6 +319,25 @@ internal static class Checks
         var locked=(byte[])figure.Clone();
         locked[10]=15; locked[11]=224;
         Assert(StaticTrial.State(locked,preparedRecord)=="locked","static readback matches intended image");
+        var prior=(byte[])figure.Clone();
+        prior[523]=0xbd;
+        var dynamicRecord=new byte[32].Concat(UserAreaTrial.Digest(prior)).ToArray();
+        prior[10]=15; prior[11]=224;
+        staged.Clear();
+        BlankTrial.StageDynamicLock(request=>{
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },prior,dynamicRecord);
+        Assert(staged.Count==454 && staged.Skip(21).Take(7).SequenceEqual(new byte[]{1,130,4,1,0,15,0}) &&
+            staged.Skip(28).All(v=>v==0) && staged.Skip(13).Take(4).SequenceEqual(prior.Skip(16).Take(4)) &&
+            staged.Skip(17).Take(4).SequenceEqual(prior.Skip(16).Take(4)),"dynamic record sets only page 82 with reserved bits zero");
+        prior[520]=1;
+        Assert(StaticTrial.DynamicState(prior,dynamicRecord)=="unexpected","partial dynamic lock detected");
+        prior[522]=15;
+        Assert(StaticTrial.DynamicState(prior,dynamicRecord)=="locked","complete dynamic lock confirmed");
+        prior[64]^=1;
+        try { StaticTrial.DynamicState(prior,dynamicRecord); throw new Exception("Wrong frozen contents accepted"); }
+        catch (InvalidDataException) { Assert(true,"unexpected page 10 contents rejected"); }
         locked[11]=0;
         Assert(StaticTrial.State(locked,preparedRecord)=="unexpected","partial lock detected");
         locked[52]^=1;
