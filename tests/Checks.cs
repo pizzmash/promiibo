@@ -60,6 +60,10 @@ internal static class Checks
             return reply;
         }, detected);
         Assert(offset == 600,"nine consecutive chunks including end marker");
+        var header = buffer.Take(76).ToArray();
+        Array.Clear(header,51,9);
+        header[51]=1; header[53]=3;
+        Assert(TagReader.Summary(header,detected,true).Contains("read_bytes=16"),"four-page metadata and UID check");
     }
     static int Main()
     {

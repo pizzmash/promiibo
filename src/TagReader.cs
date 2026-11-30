@@ -9,6 +9,9 @@ internal static class TagReader
     static readonly byte[] BeginRead = {
         1,0x91,0,6,0,19,0,0, 0xd0,7, 0,0,0,0,0,0,0, 1,3,0,0x3b,0x3c,0x77,0x78,0x86,0,0
     };
+    static readonly byte[] HeaderRead = {
+        1,0x91,0,6,0,19,0,0, 0xd0,7, 0,0,0,0,0,0,0, 1,1,0,3,0,0,0,0,0,0
+    };
     const int PrefixSize = 60;
     const int ImageSize = 540;
 
@@ -23,19 +26,22 @@ internal static class TagReader
         return reply;
     }
 
-    internal static string Summary(byte[] buffer, byte[] detected)
+    internal static string Summary(byte[] buffer, byte[] detected, bool headerOnly = false)
     {
-        if (buffer.Length != PrefixSize + ImageSize || detected.Length != 69 ||
+        if (buffer.Length != PrefixSize + (headerOnly ? 16 : ImageSize) || detected.Length != 69 ||
             !Discovery.HasTag(detected) || buffer[0] != 4 || buffer[7] != 7 ||
             !detected.Skip(17).Take(7).SequenceEqual(buffer.Skip(8).Take(7)) ||
-            !BeginRead.Skip(18).SequenceEqual(buffer.Skip(51).Take(9)))
+            !(headerOnly ? HeaderRead : BeginRead).Skip(18).SequenceEqual(buffer.Skip(51).Take(9)))
             throw new InvalidDataException("Read metadata does not match detected tag or requested ranges.");
         var image = buffer.Skip(PrefixSize).ToArray();
         try
         {
-            if (!Files.Image(image) || !image.Take(3).Concat(image.Skip(4).Take(4)).SequenceEqual(buffer.Skip(8).Take(7)))
+            if (!Files.ValidUid(image) || !image.Take(3).Concat(image.Skip(4).Take(4)).SequenceEqual(buffer.Skip(8).Take(7)))
                 throw new InvalidDataException("UID or check bytes disagree with the returned pages.");
             bool cc = image[12] == 0xe1 && image[13] == 0x10 && image[14] == 0x3e;
+            if (headerOnly)
+                return "read_bytes=16 pages=4 uid_match=yes cc_matches_215=" + cc +
+                    " chip_model=unconfirmed write_eligibility=unknown";
             return string.Format("read_bytes=540 pages=135 uid_match=yes cc_matches_215={0} " +
                 "chip_model=unconfirmed static_lock_field_nonzero={1} dynamic_lock_field_nonzero={2} " +
                 "auth0={3:X2} write_eligibility=unknown", cc, (image[10] | image[11]) != 0,
@@ -44,10 +50,10 @@ internal static class TagReader
         finally { Array.Clear(image,0,image.Length); }
     }
 
-    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected)
+    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, bool headerOnly = false)
     {
         Program.Log("command=nfc_read_pages");
-        Command(exchange, BeginRead);
+        Command(exchange, headerOnly ? HeaderRead : BeginRead);
         for (int attempt = 0; ; attempt++)
         {
             var status = Program.Query(exchange,true);
@@ -57,7 +63,7 @@ internal static class TagReader
             if (attempt >= 19) throw new IOException("Read did not reach completion state.");
             Thread.Sleep(100);
         }
-        var buffer = new byte[PrefixSize + ImageSize];
+        var buffer = new byte[PrefixSize + (headerOnly ? 16 : ImageSize)];
         try
         {
             for (int offset = 0; offset < buffer.Length;)
@@ -76,7 +82,7 @@ internal static class TagReader
                 }
                 finally { Array.Clear(reply,0,reply.Length); }
             }
-            Program.Log(Summary(buffer,detected));
+            Program.Log(Summary(buffer,detected,headerOnly));
         }
         finally { Array.Clear(buffer,0,buffer.Length); }
     }

@@ -7,7 +7,11 @@ internal static class Files
     // Only full physical NTAG215 images are accepted for this workflow.
     public static bool Image(byte[] image)
     {
-        return image.Length == 540 && image[0] == 4 &&
+        return image.Length == 540 && ValidUid(image);
+    }
+    internal static bool ValidUid(byte[] image)
+    {
+        return image.Length >= 9 && image[0] == 4 &&
             image[3] == (0x88 ^ image[0] ^ image[1] ^ image[2]) &&
             image[8] == (image[4] ^ image[5] ^ image[6] ^ image[7]);
     }
