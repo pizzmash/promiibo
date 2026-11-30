@@ -20,6 +20,14 @@ internal static class Checks
     }
     static void TestTagReader()
     {
+        var padded = new byte[100];
+        padded[9] = 89;
+        Assert(TagReader.ChunkLength(padded,600,0) == 89,"variable USB chunk length");
+        padded[8] = 1; padded[9] = 66;
+        Assert(TagReader.ChunkLength(padded,66,534) == 66,"final chunk with transport padding");
+        padded[9] = 90;
+        try { TagReader.ChunkLength(padded,90,0); throw new Exception("Accepted truncated data"); }
+        catch (InvalidDataException) { Assert(true,"truncated variable chunk rejected"); }
         var buffer = new byte[600];
         var detected = new byte[69];
         detected[8] = 9; detected[16] = 7; detected[17] = 4;

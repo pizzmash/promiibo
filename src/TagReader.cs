@@ -50,6 +50,17 @@ internal static class TagReader
         finally { Array.Clear(image,0,image.Length); }
     }
 
+    internal static int ChunkLength(byte[] reply, int remaining, int offset)
+    {
+        if (reply.Length < 11) throw new InvalidDataException("Truncated chunk header at offset " + offset);
+        int count = reply[9] | (reply[10] << 8);
+        int last = reply[8];
+        Program.Log(string.Format("chunk offset={0} declared={1} last={2} received={3}",offset,count,last,reply.Length));
+        if (count == 0 || count > remaining || count > reply.Length - 11 ||
+            last != (count == remaining ? 1 : 0))
+            throw new InvalidDataException("Invalid chunk length or final flag at offset " + offset);
+        return count;
+    }
     internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, bool headerOnly = false)
     {
         Program.Log("command=nfc_read_pages");
@@ -73,10 +84,7 @@ internal static class TagReader
                 byte[] reply = Command(exchange, request);
                 try
                 {
-                    int count = Math.Min(70,buffer.Length - offset);
-                    int last = offset + count == buffer.Length ? 1 : 0;
-                    if (reply.Length != 11 + count || reply[8] != last || reply[9] != count || reply[10] != 0)
-                        throw new InvalidDataException("Unexpected chunk framing at offset " + offset);
+                    int count = ChunkLength(reply,buffer.Length - offset,offset);
                     Array.Copy(reply,11,buffer,offset,count);
                     offset += count;
                 }
