@@ -35,6 +35,25 @@ internal static class StaticTrial
         finally { Array.Clear(previous,0,previous.Length); }
     }
 
+    internal static int InspectConfiguration(Func<byte[],byte[]> exchange,string dir)
+    {
+        using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+        {
+            var record=File.ReadAllBytes(Path.Combine(dir,"dynamic.completed"));
+            var plain=PageTrial.Read(exchange);
+            try
+            {
+                if (DynamicState(plain,record)!="locked") throw new InvalidDataException("Expected verified dynamic lock profile.");
+                return Discovery.Run(exchange,onDetected:tag=>TagReader.Inspect(exchange,tag,ReadMode.Amiibo,image=>{
+                    if (!plain.SequenceEqual(image)) throw new InvalidDataException("Read modes disagree.");
+                    Program.Log("configuration_preflight cfg0="+BitConverter.ToString(image,524,4)+
+                        " cfg1="+BitConverter.ToString(image,528,4)+" figure_mode=verified tag_changes=none");
+                },true));
+            }
+            finally { Array.Clear(plain,0,plain.Length); }
+        }
+    }
+
     internal static int Run(Func<byte[],byte[]> exchange,string dir,bool program,bool dynamicLock=false)
     {
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
