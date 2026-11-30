@@ -26,7 +26,7 @@ GitHubにログインし、**Windows CLI** の一覧からmainブランチで成
 3. **「Write amiibo」**を押し、確認画面の内容を読んで実行します。書き込みと読み戻し照合の完了が表示されるまで、タグを動かさないでください。
 4. Switch 2の**「設定」→「amiibo」→「オーナーとニックネームの登録」**でタグをかざします。認識だけを確かめたい場合は、Miiの案内が出た時点でキャンセルできます。[任天堂のamiibo操作ガイド](https://support.nintendo.com/jp/switch2/accessory/amiibo/index.html)
 
-![ProMiiboのWindows画面。USB接続状態、鍵とBINの選択欄、NFC操作ボタン、詳細ログを表示](docs/images/promiibo-windows.png)
+![ProMiiboのWindows画面。USB接続状態、鍵とBINの選択欄、NFC操作ボタン、詳細ログを表示](docs/images/promiibo-windows-en.png)
 
 **動作確認の範囲**　純正プロコン2（ファームウェア2.1.4）をUSB接続し、段階別ツールで書き込んだタグ1枚をSwitch 2本体が認識しました。同じ処理をまとめたGUIは合成データで通し試験済みです。新品タグへのGUIでの通し書き込み、オーナー登録の書き戻し、ゲーム内での利用は未検証です。[実機検証の記録](docs/progress.md)
 

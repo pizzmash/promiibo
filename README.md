@@ -26,7 +26,7 @@ Sign in to GitHub, open a successful **Windows CLI** run on the main branch, and
 3. Choose **Write amiibo** to write. Review the confirmation and keep the tag still until the app reports that writing and readback are complete.
 4. On Switch 2, open **System Settings → amiibo** and start owner registration to check recognition. You can cancel at the Mii prompt. [Nintendo’s amiibo instructions (Japanese)](https://support.nintendo.com/jp/switch2/accessory/amiibo/index.html)
 
-![ProMiibo’s Windows interface with USB status, key and BIN selectors, NFC actions, and a diagnostic log](docs/images/promiibo-windows.png)
+![ProMiibo’s Windows interface with USB status, key and BIN selectors, NFC actions, and a diagnostic log](docs/images/promiibo-windows-en.png)
 
 **Current support.** A Switch 2 recognized one tag written with the staged tools over USB (controller firmware 2.1.4). The GUI uses the same operations and has passed synthetic end-to-end tests. A full GUI run on a fresh physical tag, owner-registration writeback, and in-game use remain unverified. [Hardware test notes](docs/progress.md)
 
