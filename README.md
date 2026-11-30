@@ -36,3 +36,5 @@ Use `ble-scan` for experimental passive Pro 2 advertisement detection on Windows
 Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. One operator-placed tag was detected with a seven-byte UID. Chip identification and memory access remain unverified.
 
 Use `inspect` with a blank tag held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. On firmware 2.1.4 a physical amiibo returned 540 bytes across 135 pages with matching UID and check bytes. The blank tag returned status 07 48 before buffer retrieval.
+
+Use `inspect-blank` to request the same 135 pages without figure-password processing. This mode is pending physical validation on firmware 2.1.4.

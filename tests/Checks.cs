@@ -42,32 +42,35 @@ internal static class Checks
         try { TagReader.Summary(buffer,detected); throw new Exception("Tag swap accepted"); }
         catch (InvalidDataException) { Assert(true,"mismatched detected UID rejected"); }
         detected[18] = 0;
-        int offset = 0;
-        TagReader.Inspect(delegate(byte[] request) {
-            byte sub = request[3];
-            if (sub == 6)
-            {
-                Assert(request.Length == 27 && request.Skip(10).Take(7).All(b => b == 0) &&
-                    request.Skip(18).SequenceEqual(ranges),"read descriptor with zero UID selector");
-                return new byte[] {1,1,0,6,0,248,0,0};
-            }
-            if (sub == 5)
-            {
-                var status = new byte[69];
-                status[0]=1; status[1]=1; status[3]=5; status[5]=248; status[8]=4;
-                return status;
-            }
-            if (sub != 21 || (request[8] | request[9] << 8) != offset)
-                throw new Exception("Unexpected read command or offset");
-            int count = Math.Min(70,600-offset);
-            var reply = new byte[11+count];
-            reply[0]=1; reply[1]=1; reply[3]=21; reply[5]=248; reply[9]=(byte)count;
-            Array.Copy(buffer,offset,reply,11,count);
-            offset += count;
-            reply[8]=(byte)(offset == 600 ? 1 : 0);
-            return reply;
-        }, detected);
-        Assert(offset == 600,"nine consecutive chunks including end marker");
+        foreach (ReadMode mode in new[] {ReadMode.Amiibo,ReadMode.Plain})
+        {
+            int offset = 0;
+            TagReader.Inspect(delegate(byte[] request) {
+                byte sub = request[3];
+                if (sub == 6)
+                {
+                    Assert(request.Length == 27 && request.Skip(10).Take(7).All(b => b == 0) &&
+                        request[17] == (mode == ReadMode.Plain ? 0 : 1) && request.Skip(18).SequenceEqual(ranges),"read descriptor " + mode);
+                    return new byte[] {1,1,0,6,0,248,0,0};
+                }
+                if (sub == 5)
+                {
+                    var status = new byte[69];
+                    status[0]=1; status[1]=1; status[3]=5; status[5]=248; status[8]=4;
+                    return status;
+                }
+                if (sub != 21 || (request[8] | request[9] << 8) != offset)
+                    throw new Exception("Unexpected read command or offset");
+                int count = Math.Min(70,600-offset);
+                var reply = new byte[11+count];
+                reply[0]=1; reply[1]=1; reply[3]=21; reply[5]=248; reply[9]=(byte)count;
+                Array.Copy(buffer,offset,reply,11,count);
+                offset += count;
+                reply[8]=(byte)(offset == 600 ? 1 : 0);
+                return reply;
+            }, detected, mode);
+            Assert(offset == 600,"nine consecutive chunks including end marker");
+        }
         var header = buffer.Take(76).ToArray();
         Array.Clear(header,51,9);
         header[51]=1; header[53]=3;

@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
+internal enum ReadMode { Amiibo, AmiiboHeader, Plain }
+
 internal static class TagReader
 {
     // Request the three page ranges 00-3B, 3C-77 and 78-86 with the read selector (zero UID).
@@ -61,16 +63,20 @@ internal static class TagReader
             throw new InvalidDataException("Invalid chunk length or final flag at offset " + offset);
         return count;
     }
-    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, bool headerOnly = false)
+    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo)
     {
-        Program.Log("command=nfc_read_pages");
-        Command(exchange, headerOnly ? HeaderRead : BeginRead);
+        bool headerOnly = mode == ReadMode.AmiiboHeader;
+        byte[] descriptor = (byte[])(headerOnly ? HeaderRead : BeginRead).Clone();
+        descriptor[17] = (byte)(mode == ReadMode.Plain ? 0 : 1);
+        Program.Log("command=nfc_read_pages mode=" + mode);
+        Command(exchange, descriptor);
         for (int attempt = 0; ; attempt++)
         {
             var status = Program.Query(exchange,true);
             if (status.Length != 69) throw new InvalidDataException("Incomplete operation status.");
             Program.Log("read_state=" + status[8].ToString("X2") + " detail=" + status[9].ToString("X2"));
             if (status[8] == 4 && status[9] == 0) break;
+            if (status[8] == 7) throw new IOException("Controller ended read with detail " + status[9].ToString("X2"));
             if (attempt >= 19) throw new IOException("Read did not reach completion state.");
             Thread.Sleep(100);
         }

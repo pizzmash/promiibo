@@ -46,3 +46,7 @@ Prioritize USB. ProMiibo has verified the Windows bulk transport and status quer
 ## Evidence for starting USB discovery
 
 PicoSwitch2 records a console-side USB scan start, status, read sequence and scan stop. Its separate host probe uses a genuine controller over a BLE bridge and describes both the initial open-ended and subsequent 1000 ms discovery windows. ProMiibo tests the bounded variant over native USB. The console-facing project result alone does not validate local RF detection. [Native read experiment](https://github.com/notsosaelin/PicoSwitch2/blob/34fc339c108406468943162deb9c1985b7e0e094/docs/experiments/pro2-native-nfc-read-2026-07-25.md), [host probe](https://github.com/notsosaelin/PicoSwitch2/blob/34fc339c108406468943162deb9c1985b7e0e094/tools/nfc_probe.ps1)
+
+## Blank NTAG215 read on another Windows host
+
+Longshot PR 280 reports reading a blank NTAG215 using a Switch 2 Pro Controller on firmware 1.1.5 and distinguishes it from a figure. In reader_read, byte 9 of the 19-byte operation descriptor controls use of the figure password. The seven selector bytes stay zero for both reads. This is evidence for a controlled read-mode comparison on our firmware 2.1.4. It does not establish a universal meaning for status detail 48. [Hardware report](https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/280), [reader implementation](https://git.magicbean.dev/MagicBeanDev/Longshot/src/commit/e09420925c10f8b444740f75e2306ca544c12f46/host/nn_nfp.c)
