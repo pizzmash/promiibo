@@ -1,6 +1,6 @@
 # ProMiibo
 
-ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. Firmware 2.1.4 replied to both firmware and NFC status queries over USB. BLE, RF reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. Firmware 2.1.4 replied to both firmware and NFC status queries over USB. BLE NFC, blank-tag reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
 
 ## First run
 
@@ -35,4 +35,4 @@ Use `ble-scan` for experimental passive Pro 2 advertisement detection on Windows
 
 Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. One operator-placed tag was detected with a seven-byte UID. Chip identification and memory access remain unverified.
 
-Use `inspect` with a blank tag held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. Physical page readback is pending validation.
+Use `inspect` with a blank tag held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. On firmware 2.1.4 a physical amiibo returned 540 bytes across 135 pages with matching UID and check bytes. The blank tag returned status 07 48 before buffer retrieval.
