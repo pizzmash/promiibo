@@ -335,6 +335,28 @@ internal static class Checks
         Assert(StaticTrial.DynamicState(prior,dynamicRecord)=="unexpected","partial dynamic lock detected");
         prior[522]=15;
         Assert(StaticTrial.DynamicState(prior,dynamicRecord)=="locked","complete dynamic lock confirmed");
+        var initialConfig=(byte[])prior.Clone();
+        Array.Copy(new byte[]{4,0,0,255,0,5,0,0},0,initialConfig,524,8);
+        var raw=(byte[])initialConfig.Clone();
+        raw[10]=raw[11]=raw[520]=raw[522]=0;
+        var configRecord=new byte[32].Concat(UserAreaTrial.Digest(raw)).ToArray();
+        var config=initialConfig;
+        for (int step=0;step<3;step++)
+        {
+            staged.Clear();
+            BlankTrial.StageConfig(request=>{
+                staged.AddRange(request.Skip(12));
+                return new byte[]{1,1,0,0x14,0,248,0,0};
+            },config,configRecord,step);
+            var next=ConfigTrial.Next(config,configRecord,step);
+            int page=step==2 ? 132 : 131;
+            Assert(staged[9]==(step==0 ? 0 : 1) && staged[21]==1 && staged[22]==page && staged[23]==4 &&
+                staged.Skip(24).Take(4).SequenceEqual(next.Skip(page*4).Take(4)) && staged.Skip(28).All(b=>b==0),
+                "single bounded configuration record step "+step);
+            config=next;
+        }
+        try { ConfigTrial.Next(initialConfig,configRecord,2); throw new Exception("Premature freeze"); }
+        catch (InvalidDataException) { Assert(true,"freeze rejects unprotected baseline"); }
         prior[64]^=1;
         try { StaticTrial.DynamicState(prior,dynamicRecord); throw new Exception("Wrong frozen contents accepted"); }
         catch (InvalidDataException) { Assert(true,"unexpected page 10 contents rejected"); }

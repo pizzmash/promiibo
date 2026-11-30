@@ -31,15 +31,16 @@ internal static class BlankTrial
         ProbeBoundPage03(exchange,detected,original);
     }
 
-    internal static void ProbeBoundPage03(Func<byte[],byte[]> exchange, byte[] detected, byte[] original)
+    internal static void ProbeBoundPage03(Func<byte[],byte[]> exchange, byte[] detected, byte[] original,bool figureMode=false)
     {
         if (!Discovery.HasTag(detected)) throw new InvalidDataException("Tag required.");
         var uid = original.Take(3).Concat(original.Skip(4).Take(4)).ToArray();
         if (!uid.SequenceEqual(detected.Skip(17).Take(7)))
             throw new InvalidDataException("Tag changed before preparation.");
-        // One range covering only page 03. The password-mode field stays zero.
+        // One range covering only page 03.
         byte[] descriptor = {1,0x91,0,6,0,19,0,0,0xd0,7,0,0,0,0,0,0,0,0,1,3,3,0,0,0,0,0,0};
         Array.Copy(uid,0,descriptor,10,7);
+        descriptor[17]=(byte)(figureMode ? 1 : 0);
         Program.Log("command=nfc_uid_bound_page03");
         TagReader.Command(exchange,descriptor);
         TagReader.WaitForRead(exchange);
@@ -128,7 +129,14 @@ internal static class BlankTrial
         finally { Array.Clear(desired,0,desired.Length); }
     }
 
-    static void StageRecord(Func<byte[],byte[]> exchange, byte[] image, byte[] desired, int targetPage,int pages)
+    internal static void StageConfig(Func<byte[],byte[]> exchange,byte[] image,byte[] record,int step)
+    {
+        var desired=ConfigTrial.Next(image,record,step);
+        try { StageRecord(exchange,image,desired,step==2 ? 0x84 : 0x83,1,step!=0); }
+        finally { Array.Clear(desired,0,desired.Length); }
+    }
+
+    static void StageRecord(Func<byte[],byte[]> exchange, byte[] image, byte[] desired, int targetPage,int pages,bool figureMode=false)
     {
         int length=pages*4;
         byte[] stage = new byte[454];
@@ -136,6 +144,7 @@ internal static class BlankTrial
         stage[1] = 7;
         Array.Copy(image,0,stage,2,3);
         Array.Copy(image,4,stage,5,4);
+        stage[9]=(byte)(figureMode ? 1 : 0);
         // Preserve page 04 except when the selected range updates it.
         stage[11] = 1;
         stage[12] = 4;

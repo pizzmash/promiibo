@@ -37,6 +37,7 @@ internal static class Program
         if (args.Length==2 && args[0]=="dynamic-trial" && (args[1]=="--program-82" || args[1]=="--readback")) prepare=true;
         if (args.Length==3 && (args[0]=="credential-console" || args[0]=="credential-restore")) prepare=true;
         if (args.Length==1 && args[0]=="config-preflight") prepare=true;
+        if (args.Length==2 && args[0]=="config-trial" && new[]{"--enable-auth","--prove-write","--freeze-config"}.Contains(args[1])) prepare=true;
         if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","cc-read-modes","ble-scan"}.Contains(args[0])))
         {
             Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | cc-read-modes | ble-scan | trial-user-area <keys> <dump> | prepare <keys> <dump> | verify <keys> <dump> [trusted-amiitool.exe]");
@@ -62,6 +63,9 @@ internal static class Program
                 if (args[0] == "status") Query(usb.Exchange, true);
                 switch (args[0])
                 {
+                    case "config-trial": return ConfigTrial.Run(usb.Exchange,
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo"),
+                        Array.IndexOf(new[]{"--enable-auth","--prove-write","--freeze-config"},args[1]));
                     case "config-preflight": return StaticTrial.InspectConfiguration(usb.Exchange,
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo"));
                     case "dynamic-trial": return StaticTrial.Run(usb.Exchange,
