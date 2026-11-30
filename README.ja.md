@@ -36,3 +36,5 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
 Switch 2 Proコントローラーは、Switch 2本体との有線通信中もamiiboを利用できます。WindowsでのUSB状態照会は9回とも同じ応答でした。現在はUSBでのNFC初期化とタグ探索手順の特定を優先しています。BLE広告の検出は任意です。[任天堂の機種別案内](https://support.nintendo.com/jp/switch2/accessory/controller/pro-controller/index.html)
 
 USBでタグ探索を試すには、未使用のNTAG215をコントローラー中央のロゴに当てたまま、PowerShellで `.\dist\ProMiibo.Cli.exe discover` を実行してください。
+
+読み取り検証用の `inspect` は、タグ検出後に135ページの読み取りを要求し、UIDの一致とメモリ構造を確認します。UIDと読み取ったページ内容は保存しません。実機でのページ読み取りは検証待ちです。

@@ -18,6 +18,49 @@ internal static class Checks
         catch (InvalidDataException) { Assert(true,name); return; }
         throw new Exception(name);
     }
+    static void TestTagReader()
+    {
+        var buffer = new byte[600];
+        var detected = new byte[69];
+        detected[8] = 9; detected[16] = 7; detected[17] = 4;
+        buffer[0] = 4; buffer[7] = 7; buffer[8] = 4;
+        byte[] ranges = {3,0,59,60,119,120,134,0,0};
+        Array.Copy(ranges,0,buffer,51,ranges.Length);
+        buffer[60] = 4; buffer[63] = 0x8c;
+        byte[] cc = {0xe1,0x10,0x3e,0};
+        Array.Copy(cc,0,buffer,72,cc.Length);
+        Assert(TagReader.Summary(buffer,detected).Contains("cc_matches_215=True"),"full range and UID match");
+        detected[18] = 1;
+        try { TagReader.Summary(buffer,detected); throw new Exception("Tag swap accepted"); }
+        catch (InvalidDataException) { Assert(true,"mismatched detected UID rejected"); }
+        detected[18] = 0;
+        int offset = 0;
+        TagReader.Inspect(delegate(byte[] request) {
+            byte sub = request[3];
+            if (sub == 6)
+            {
+                Assert(request.Length == 27 && request.Skip(10).Take(7).All(b => b == 0) &&
+                    request.Skip(18).SequenceEqual(ranges),"read descriptor with zero UID selector");
+                return new byte[] {1,1,0,6,0,248,0,0};
+            }
+            if (sub == 5)
+            {
+                var status = new byte[69];
+                status[0]=1; status[1]=1; status[3]=5; status[5]=248; status[8]=4;
+                return status;
+            }
+            if (sub != 21 || (request[8] | request[9] << 8) != offset)
+                throw new Exception("Unexpected read command or offset");
+            int count = Math.Min(70,600-offset);
+            var reply = new byte[11+count];
+            reply[0]=1; reply[1]=1; reply[3]=21; reply[5]=248; reply[9]=(byte)count;
+            Array.Copy(buffer,offset,reply,11,count);
+            offset += count;
+            reply[8]=(byte)(offset == 600 ? 1 : 0);
+            return reply;
+        }, detected);
+        Assert(offset == 600,"nine consecutive chunks including end marker");
+    }
     static int Main()
     {
         Assert(BitConverter.ToString(Protocol.Request(false)) == "10-91-00-01-00-00-00-00","firmware request");
@@ -62,6 +105,7 @@ internal static class Checks
             throw new Exception("Failed poll accepted");
         }
         catch (IOException) { Assert(commands.SequenceEqual(new byte[] {4,3,5,4}),"stop attempted after failed poll"); }
+        TestTagReader();
         var keys = new byte[160];
         keys[16] = keys[96] = 1;
         Assert(Files.Keys(keys) && !Files.Keys(new byte[159]),"key records and length");
