@@ -121,6 +121,18 @@ internal static class Checks
         }
         catch (IOException) { Assert(commands.SequenceEqual(new byte[] {4,3,5,4}),"stop attempted after failed poll"); }
         TestTagReader();
+        var blank = new byte[540];
+        blank[0] = 4; blank[3] = 0x8c; blank[527] = 255;
+        Array.Copy(new byte[] {225,16,62,0,3,0,254,0},0,blank,12,8);
+        Assert(BlankTrial.CheckProfile(blank) == "pass","empty NDEF trial tag");
+        foreach (int index in new[] {15,10,11,520,521,522,527,528,519,24})
+        {
+            blank[index] ^= 1;
+            Assert(BlankTrial.CheckProfile(blank) != "pass","trial rejected changed field " + index);
+            blank[index] ^= 1;
+        }
+        blank[524] = 128;
+        Assert(BlankTrial.CheckProfile(blank) != "pass","mirror rejected");
         var keys = new byte[160];
         keys[16] = keys[96] = 1;
         Assert(Files.Keys(keys) && !Files.Keys(new byte[159]),"key records and length");

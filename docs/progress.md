@@ -27,3 +27,7 @@ The operator presented the amiibo control. The same USB full-range request reach
 At 10:24:30 UTC on firmware 2.1.4, inspect completed on the same physical amiibo control. Seven USB transfers returned six 89-byte chunks and one 66-byte final chunk. The reconstructed 600-byte buffer contained the expected range echo and 540 bytes of tag pages. The discovery UID matched both returned representations and both check bytes passed. The final stop was acknowledged. The blank-tag 07 48 result remains unresolved. No tag write occurred.
 
 The next blank-tag experiment is inspect-blank on firmware 2.1.4. It changes only the read password-mode field versus the earlier full-range request. Synthetic tests exercised both modes end to end. Physical readback in plain mode is pending.
+
+At 10:28:58 UTC inspect-blank on firmware 2.1.4 returned all 540 tag bytes, UID matched and both check bytes passed. CC matched E1 10 3E, static and dynamic lock fields were zero, and AUTH0 was FF. Final scan stop was acknowledged. This was the same operator-provided blank used for the 07 48 figure-mode runs. A chip version response and physical write have not been observed.
+
+Next physical test: check-blank reads two independent sessions, compares the entire page images including UID and checks the initial trial profile in memory. It does not send a write command.

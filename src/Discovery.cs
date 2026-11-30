@@ -26,7 +26,7 @@ internal static class Discovery
         return true;
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange, ReadMode? mode = null)
+    internal static int Run(Func<byte[],byte[]> exchange, ReadMode? mode = null, Action<byte[]> observeImage = null)
     {
         Control(exchange,Stop);
         try
@@ -42,7 +42,7 @@ internal static class Discovery
                     if (HasTag(reply))
                     {
                         Program.Log("tag_detected uid_length=7 uid=redacted type=unknown");
-                        if (mode.HasValue) TagReader.Inspect(exchange,reply,mode.Value);
+                        if (mode.HasValue) TagReader.Inspect(exchange,reply,mode.Value,observeImage);
                         return 0;
                     }
                     Program.Log("reader_state=" + reply[8].ToString("X2"));

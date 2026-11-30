@@ -37,4 +37,4 @@ Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB N
 
 Use `inspect` with a blank tag held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. On firmware 2.1.4 a physical amiibo returned 540 bytes across 135 pages with matching UID and check bytes. The blank tag returned status 07 48 before buffer retrieval.
 
-Use `inspect-blank` to request the same 135 pages without figure-password processing. This mode is pending physical validation on firmware 2.1.4.
+Use `inspect-blank` to request the same 135 pages without figure-password processing. Firmware 2.1.4 returned all 135 pages on the operator-provided blank tag in this mode. Use check-blank for a read-only comparison of two scans and a conservative blank-memory profile.

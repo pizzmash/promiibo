@@ -63,7 +63,7 @@ internal static class TagReader
             throw new InvalidDataException("Invalid chunk length or final flag at offset " + offset);
         return count;
     }
-    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo)
+    internal static void Inspect(Func<byte[],byte[]> exchange, byte[] detected, ReadMode mode = ReadMode.Amiibo, Action<byte[]> observeImage = null)
     {
         bool headerOnly = mode == ReadMode.AmiiboHeader;
         byte[] descriptor = (byte[])(headerOnly ? HeaderRead : BeginRead).Clone();
@@ -97,6 +97,12 @@ internal static class TagReader
                 finally { Array.Clear(reply,0,reply.Length); }
             }
             Program.Log(Summary(buffer,detected,headerOnly));
+            if (observeImage != null)
+            {
+                byte[] image = buffer.Skip(PrefixSize).ToArray();
+                try { observeImage(image); }
+                finally { Array.Clear(image,0,image.Length); }
+            }
         }
         finally { Array.Clear(buffer,0,buffer.Length); }
     }
