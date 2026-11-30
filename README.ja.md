@@ -33,4 +33,4 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
 
 ビルドにはWindowsの64ビット.NET Framework 4.xコンパイラーを使います。出力先はdistです。[調査結果](docs/research.md)・[進捗](docs/progress.md)・[実機検証項目](docs/testing.md)も参照してください。
 
-USBでタグの有無を比較したところ、9回とも同じ応答でした。BLEの広告検出は、USBを外してBluetoothを有効にし、PowerShellで ` .\dist\ProMiibo.Cli.exe ble-scan ` を実行してSYNCボタンを1秒以上押すと検証できます。
+Switch 2 Proコントローラーは、Switch 2本体との有線通信中もamiiboを利用できます。WindowsでのUSB状態照会は9回とも同じ応答でした。現在はUSBでのNFC初期化とタグ探索手順の特定を優先しています。BLE広告の検出は任意です。[任天堂の機種別案内](https://support.nintendo.com/jp/switch2/accessory/controller/pro-controller/index.html)
