@@ -308,6 +308,23 @@ internal static class Checks
             staged.Skip(32).All(v=>v==0) && staged.Skip(13).Take(4).SequenceEqual(fake.Skip(16).Take(4)) &&
             staged.Skip(17).Take(4).SequenceEqual(fake.Skip(16).Take(4)),"synthetic UID credential record limited to pages 85h and 86h");
         staged.Clear();
+        var preparedRecord=new byte[32].Concat(UserAreaTrial.Digest(figure)).ToArray();
+        BlankTrial.StageStaticLock(request=>{
+            staged.AddRange(request.Skip(12));
+            return new byte[]{1,1,0,0x14,0,248,0,0};
+        },figure,preparedRecord);
+        Assert(staged.Count==454 && staged.Skip(21).Take(7).SequenceEqual(new byte[]{1,2,4,figure[8],figure[9],15,224}) &&
+            staged.Skip(28).All(v=>v==0) && staged.Skip(13).Take(4).SequenceEqual(figure.Skip(16).Take(4)) &&
+            staged.Skip(17).Take(4).SequenceEqual(figure.Skip(16).Take(4)),"static record preserves manufacturer bytes and page 04");
+        var locked=(byte[])figure.Clone();
+        locked[10]=15; locked[11]=224;
+        Assert(StaticTrial.State(locked,preparedRecord)=="locked","static readback matches intended image");
+        locked[11]=0;
+        Assert(StaticTrial.State(locked,preparedRecord)=="unexpected","partial lock detected");
+        locked[52]^=1;
+        try { StaticTrial.State(locked,preparedRecord); throw new Exception("Unexpected locked user data accepted"); }
+        catch (InvalidDataException) { Assert(true,"wrong contents on page 0D rejected"); }
+        staged.Clear();
         BlankTrial.StageCc(request=>{
             staged.AddRange(request.Skip(12));
             return new byte[]{1,1,0,0x14,0,248,0,0};

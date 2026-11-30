@@ -86,6 +86,18 @@ internal static class BlankTrial
         StageRecord(exchange,image,desired,3,1);
     }
 
+    internal static void StageStaticLock(Func<byte[],byte[]> exchange,byte[] image,byte[] record)
+    {
+        if (StaticTrial.State(image,record)!="ready") throw new InvalidDataException("Expected unlocked prepared tag.");
+        var desired=(byte[])image.Clone();
+        try
+        {
+            desired[10]=0x0f; desired[11]=0xe0;
+            StageRecord(exchange,image,desired,2,1);
+        }
+        finally { Array.Clear(desired,0,desired.Length); }
+    }
+
     internal static void StageCredentials(Func<byte[],byte[]> exchange,byte[] image,byte[] ccRecord)
     {
         CcTrial.CheckRestored(image,ccRecord);
