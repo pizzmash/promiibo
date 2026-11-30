@@ -53,6 +53,8 @@ internal sealed class Desktop : Form
         AddAction("ファイルを検証","verify");
         AddAction("書き込み前の照合","prepare");
         AddAction("通常領域を書いて復元","trial-user-area");
+        AddAction("Switch 2照合用に一時書込","console-check");
+        AddAction("照合後に白紙へ復元","restore-user-area");
         AddAction("白紙タグで書き込み試験","test-page06");
         panel.Controls.Add(result,0,5);
         panel.Controls.Add(progress,0,6);
@@ -88,7 +90,7 @@ internal sealed class Desktop : Form
     async Task Execute(string label,string cmd)
     {
         if (busy) return;
-        bool files=cmd=="prepare" || cmd=="verify" || cmd=="trial-user-area";
+        bool files=cmd=="prepare" || cmd=="verify" || cmd=="trial-user-area" || cmd=="console-check" || cmd=="restore-user-area";
         if (files && (key.Text.Length==0 || dump.Text.Length==0))
         { result.Text="鍵ファイルとamiibo BINを選択してください。"; return; }
         if (cmd=="test-page06" && MessageBox.Show(this,
@@ -98,6 +100,9 @@ internal sealed class Desktop : Form
             "同じ白紙タグの通常領域に選択データを書き、読み戻して元に戻します。復元完了までタグを動かさないでください。中断した場合は同じタグとファイルで再実行してください。",
             label,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
         var args=files ? new[]{cmd,key.Text,dump.Text} : new[]{cmd};
+        if (cmd=="console-check" && MessageBox.Show(this,
+            "通常領域だけを一時的に書き込みます。本体で読み取った後は同じタグとファイルで「照合後に白紙へ復元」を実行してください。",
+            label,MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK) return;
         busy=true;
         inputs.Enabled=actions.Enabled=false;
         result.Text=label+"を実行中…";
@@ -107,7 +112,9 @@ internal sealed class Desktop : Form
         {
             int rc=await Task.Run(()=>Program.Main(args));
             if (rc==0)
-                result.Text=cmd=="prepare" ? "新しいUIDで再認証できました。タグへの変更はありません。" :
+                result.Text=cmd=="console-check" ? "タグを離せます。Switch 2で読み取りを確認してください。" :
+                    cmd=="restore-user-area" ? "復元完了。タグを離せます。" :
+                    cmd=="prepare" ? "新しいUIDで再認証できました。タグへの変更はありません。" :
                     (cmd=="test-page06" || cmd=="trial-user-area") ? "タグを離せます。試験前の内容と全ページが一致しました。" : label+"が完了しました。";
             else result.Text=label+"を完了できませんでした。詳細ログを確認してください。";
         }

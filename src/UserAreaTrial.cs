@@ -84,7 +84,7 @@ internal static class UserAreaTrial
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange,string keyPath,string binPath)
+    internal static int Run(Func<byte[],byte[]> exchange,string keyPath,string binPath,bool checkpoint=false,bool restoreOnly=false)
     {
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");
         Directory.CreateDirectory(dir);
@@ -99,6 +99,8 @@ internal static class UserAreaTrial
                 try { keys=AmiiboPlan.Input(keyPath,160,Files.Keys); source=AmiiboPlan.Input(binPath,540,Files.Image); }
                 catch { throw new InvalidDataException("Unable to load selected inputs."); }
                 byte[] record=File.Exists(path) ? File.ReadAllBytes(path) : null;
+                if (record==null && restoreOnly) throw new InvalidDataException("No pending user-area trial.");
+                if (record!=null && checkpoint) throw new InvalidDataException("Restore the previous trial first.");
                 current=PageTrial.Read(exchange);
                 baseline=Baseline(current,record);
                 prepared=(byte[])baseline.Clone();
@@ -110,6 +112,11 @@ internal static class UserAreaTrial
                     Publish(path,fingerprints);
                     Transfer(exchange,baseline,current,prepared,false);
                     Program.Log("prepared_user_area_verified pages=126 protected_pages_match=yes");
+                    if (checkpoint)
+                    {
+                        Program.Log("console_check_ready restore_pending=yes");
+                        return 0;
+                    }
                 }
                 else
                 {

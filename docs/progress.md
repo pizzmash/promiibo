@@ -51,3 +51,5 @@ The GUI has file selection, offline authentication, read-only target preparation
 At 10:58:54 UTC the operator reported integrity_verified from the desktop file verification action. This confirms authentication of the selected source image. Preparing it for a physical target UID and Switch 2 acceptance are separate checks.
 
 At 11:00:22 UTC the operator reported preparation_verified with 126 differing user pages and no tag changes. Source authentication and UID-specific preparation have now run with operator-selected files. The next physical checkpoint is the trial-user-area command. It temporarily writes the 126 ordinary pages in four transactions, checks a complete readback after each, restores the blank contents, and compares the full readable image. Hardware results for this checkpoint are pending.
+
+At 11:06:15 UTC the operator reported user_area_restored full_readback_match=yes. This establishes agreement with the baseline across 540 readable bytes. Both the fresh trial and recovery can emit this line. Console acceptance remains untested.
