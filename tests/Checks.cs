@@ -76,7 +76,7 @@ internal static class Checks
         header[51]=1; header[53]=3;
         Assert(TagReader.Summary(header,detected,true).Contains("read_bytes=16"),"four-page metadata and UID check");
     }
-    static void TestReversibleTrial()
+    static void TestReversibleTrial(bool twoPages)
     {
         byte[] image = new byte[540];
         image[0]=4; image[3]=0x8c; image[527]=255;
@@ -119,11 +119,11 @@ internal static class Checks
                     if (request[8]==0 && request[9]==0) staged.Clear();
                     staged.AddRange(request.Skip(12)); break;
                 case 8:
-                    if (staged.Count!=454 || staged[21]!=1 || staged[22]!=6 || staged[23]!=4 ||
+                    if (staged.Count!=454 || staged[21]!=1 || staged[22]!=6 || staged[23]!=(twoPages ? 8 : 4) ||
                         !staged.Skip(13).Take(4).SequenceEqual(baseline.Skip(16).Take(4)) ||
                         !staged.Skip(17).Take(4).SequenceEqual(baseline.Skip(16).Take(4)))
                         throw new Exception("Unsafe trial record");
-                    staged.CopyTo(24,image,24,4); commits++; state=5;
+                    staged.CopyTo(24,image,24,interrupt ? 4 : staged[23]); commits++; state=5;
                     if (interrupt) { interrupt=false; throw new IOException("Injected lost commit acknowledgement"); }
                     break;
                 default: throw new Exception("Unexpected trial command");
@@ -133,21 +133,21 @@ internal static class Checks
         string dir=Path.Combine(Path.GetTempPath(),"promiibo-test-"+Guid.NewGuid().ToString("N"));
         try
         {
-            try { PageTrial.Run(exchange,dir); throw new Exception("Lost ACK accepted"); }
-            catch (IOException) { Assert(commits==1 && File.Exists(Path.Combine(dir,"page06.pending")),
+            try { PageTrial.Run(exchange,dir,twoPages); throw new Exception("Lost ACK accepted"); }
+            catch (IOException) { Assert(commits==1 && File.Exists(Path.Combine(dir,twoPages ? "pages06_07.pending" : "page06.pending")),
                 "lost ACK preserves recovery record"); }
             image[1]^=1; image[3]^=1;
-            try { PageTrial.Run(exchange,dir); throw new Exception("Different tag accepted"); }
+            try { PageTrial.Run(exchange,dir,twoPages); throw new Exception("Different tag accepted"); }
             catch (InvalidDataException) { Assert(commits==1,"different tag never written during recovery"); }
             image[1]^=1; image[3]^=1;
-            Assert(PageTrial.Run(exchange,dir)==0 && commits==2 && image.SequenceEqual(baseline),
+            Assert(PageTrial.Run(exchange,dir,twoPages)==0 && commits==2 && image.SequenceEqual(baseline),
                 "recovery restores original full image");
-            Assert(PageTrial.Run(exchange,dir)==0 && commits==4 && image.SequenceEqual(baseline) &&
-                !File.Exists(Path.Combine(dir,"page06.pending")),"full trial and verified restoration");
+            Assert(PageTrial.Run(exchange,dir,twoPages)==0 && commits==4 && image.SequenceEqual(baseline) &&
+                !File.Exists(Path.Combine(dir,twoPages ? "pages06_07.pending" : "page06.pending")),"full trial and verified restoration");
         }
         finally
         {
-            foreach (string name in new[]{"page06.pending","page06.lock"}) File.Delete(Path.Combine(dir,name));
+            foreach (string name in new[]{"page06.pending","pages06_07.pending","page06.lock"}) File.Delete(Path.Combine(dir,name));
             if (Directory.Exists(dir)) Directory.Delete(dir);
         }
     }
@@ -196,7 +196,8 @@ internal static class Checks
         }
         catch (IOException) { Assert(commands.SequenceEqual(new byte[] {4,3,5,4}),"stop attempted after failed poll"); }
         TestTagReader();
-        TestReversibleTrial();
+        TestReversibleTrial(false);
+        TestReversibleTrial(true);
         var blank = new byte[540];
         blank[0] = 4; blank[3] = 0x8c; blank[527] = 255;
         Array.Copy(new byte[] {225,16,62,0,3,0,254,0},0,blank,12,8);

@@ -5,8 +5,8 @@
 | Transport and tag research | Source links and open questions in research.md |
 | CLI, executable and offline tests | Built on Windows. Local scan returned zero matching present USB nodes. |
 | USB exchange | 2026-11-30 hardware run: MI_01, Microsoft WinUSB, bulk IN 82 / OUT 02 (hex). Firmware 2.1.4 replied with 20 bytes, NFC status with 69 bytes, both ACK F8. |
-| RF initialization, detection, UID and memory | Awaiting traces and physical tests |
-| Reversible tag writes | Pending verified reads, protection decoding and blank-tag baseline |
+| RF initialization, detection, UID and memory | Detected physical tags and verified 540-byte reads from a blank tag and an amiibo via USB. |
+| Reversible tag writes | Verified single-page marker and restoration with full-image comparisons. |
 | File processing | Structural checks and optional external strict verifier implemented. Authentic key/dump verification not exercised. |
 | Integrated writes, console acceptance, GUI | Pending hardware milestones |
 
@@ -37,3 +37,5 @@ At 10:32:09 UTC check-blank returned two identical 540-byte snapshots, both with
 At 10:34:45 UTC probe-prepare on the operator-provided blank returned a single 64-byte operation buffer and matched the baseline UID, range and page 03. Both independent 540-byte reads were identical and passed the trial profile. All stops acknowledged. Next, probe-stage will send a baseline-only record to the controller and stop without NFC 08. Physical staging and physical writes remain unverified.
 
 The 10:37:48 UTC probe-stage run acknowledged all six baseline-only chunks and the final stop. The two 540-byte reads matched. No NFC 08 was sent. A page 06 pattern-and-restore command is now built. Synthetic tests cover lost commit acknowledgement, recovery tag mismatch, restoration and full-image comparison. The first physical commit is pending.
+
+At 10:41:39 UTC test-page06 committed the marker and reached 05 00. Independent readback verified only page 06 had changed. At 10:41:40 the restoration also reached 05 00; the subsequent 540-byte read matched the baseline. Final stop acknowledged, no pending recovery. Next test spans contiguous user pages 06 and 07; hardware result pending.

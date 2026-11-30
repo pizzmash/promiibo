@@ -51,10 +51,11 @@ internal static class BlankTrial
     }
 
     // Transfer a baseline-only record to the controller. No tag commit command.
-    internal static void StageBaseline(Func<byte[],byte[]> exchange, byte[] image, bool testPattern = false)
+    internal static void StageBaseline(Func<byte[],byte[]> exchange, byte[] image, bool testPattern = false, int length = 4)
     {
         if (CheckProfile(image) != "pass") throw new InvalidDataException("Expected blank trial profile.");
         const int targetPage = 6;
+        if (length != 4 && length != 8) throw new ArgumentOutOfRangeException("length");
         byte[] stage = new byte[454];
         stage[0] = 0xd0;
         stage[1] = 7;
@@ -67,9 +68,9 @@ internal static class BlankTrial
         Array.Copy(image,16,stage,17,4);
         stage[21] = 1;
         stage[22] = targetPage;
-        stage[23] = 4;
-        if (testPattern) Array.Copy(PageTrial.Marker,0,stage,24,4);
-        else Array.Copy(image,targetPage*4,stage,24,4);
+        stage[23] = (byte)length;
+        if (testPattern) Array.Copy(PageTrial.Marker,0,stage,24,length);
+        else Array.Copy(image,targetPage*4,stage,24,length);
         try
         {
             for (int offset=0; offset<stage.Length;)

@@ -6,7 +6,7 @@ using System.Threading;
 
 internal static class PageTrial
 {
-    internal static readonly byte[] Marker = {0x50,0x4d,0x30,0x36};
+    internal static readonly byte[] Marker = {0x50,0x4d,0x30,0x36,0x50,0x4d,0x30,0x37};
     const int PageOffset = 6 * 4;
 
     static byte[] Read(Func<byte[],byte[]> exchange)
@@ -17,22 +17,22 @@ internal static class PageTrial
         return snapshot;
     }
 
-    internal static void Verify(byte[] actual, byte[] baseline, bool marker)
+    internal static void Verify(byte[] actual, byte[] baseline, bool marker, int length)
     {
         if (actual.Length != 540 || baseline.Length != 540) throw new InvalidDataException("Incomplete snapshot.");
         for (int i = 0; i < actual.Length; i++)
         {
-            byte expected = marker && i >= PageOffset && i < PageOffset+4 ? Marker[i-PageOffset] : baseline[i];
+            byte expected = marker && i >= PageOffset && i < PageOffset+length ? Marker[i-PageOffset] : baseline[i];
             if (actual[i] != expected) throw new InvalidDataException("Readback differs at page " + (i/4).ToString("X2"));
         }
     }
 
-    static void Write(Func<byte[],byte[]> exchange, byte[] baseline, bool marker)
+    static void Write(Func<byte[],byte[]> exchange, byte[] baseline, bool marker, int length)
     {
         int result = Discovery.Run(exchange,onDetected: tag => {
             BlankTrial.ProbePreparation(exchange,tag,baseline);
-            BlankTrial.StageBaseline(exchange,baseline,marker);
-            Program.Log("command=commit_page06 pattern=" + marker);
+            BlankTrial.StageBaseline(exchange,baseline,marker,length);
+            Program.Log("command=commit_user_pages length=" + length + " pattern=" + marker);
             TagReader.Command(exchange,new byte[]{1,0x91,0,8,0,0,0,0});
             for (int i=0; i<30; i++)
             {
@@ -43,29 +43,33 @@ internal static class PageTrial
                 if (status[8]==7) throw new IOException("Controller reported write error.");
                 Thread.Sleep(100);
             }
-            throw new IOException("Write completion unknown; run test-page06 again to check recovery.");
+            throw new IOException("Write completion unknown; rerun the same trial to check recovery.");
         });
         if (result!=0) throw new IOException("Target not present for write.");
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange)
+    internal static int Run(Func<byte[],byte[]> exchange, bool twoPages = false)
     {
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ProMiibo");
-        return Run(exchange,dir);
+        return Run(exchange,dir,twoPages);
     }
 
-    internal static int Run(Func<byte[],byte[]> exchange, string dir)
+    internal static int Run(Func<byte[],byte[]> exchange, string dir, bool twoPages = false)
     {
         Directory.CreateDirectory(dir);
-        string journal=Path.Combine(dir,"page06.pending");
+        int length = twoPages ? 8 : 4;
+        string label = twoPages ? "pages06_07" : "page06";
+        string journal=Path.Combine(dir,label+".pending");
         using (File.Open(Path.Combine(dir,"page06.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
         {
+            if (File.Exists(Path.Combine(dir,(twoPages ? "page06" : "pages06_07")+".pending")))
+                throw new InvalidDataException("Another page trial is pending. Resume its original command first.");
             var initial=Read(exchange);
             var baseline=(byte[])initial.Clone();
             try
             {
                 bool recovering=File.Exists(journal);
-                if (recovering) Array.Clear(baseline,PageOffset,4);
+                if (recovering) Array.Clear(baseline,PageOffset,length);
                 if (BlankTrial.CheckProfile(baseline)!="pass") throw new InvalidDataException("Expected a verified blank trial tag.");
                 byte[] digest;
                 using (var sha=SHA256.Create()) digest=sha.ComputeHash(baseline);
@@ -78,11 +82,16 @@ internal static class PageTrial
                         File.Delete(journal);
                         Program.Log("recovery_verified already_at_baseline=yes"); return 0;
                     }
-                    Verify(initial,baseline,true);
+                    for (int i=0; i<length; i++)
+                    {
+                        byte value=initial[PageOffset+i];
+                        if (value!=baseline[PageOffset+i] && value!=Marker[i])
+                            throw new InvalidDataException("Unexpected recovery data on the trial pages.");
+                    }
                 }
                 else
                 {
-                    Verify(Read(exchange),baseline,false);
+                    Verify(Read(exchange),baseline,false,length);
                     // Publish a durable baseline fingerprint before the first commit.
                     string temp=Path.Combine(dir,Guid.NewGuid().ToString("N")+".tmp");
                     try
@@ -92,14 +101,14 @@ internal static class PageTrial
                         File.Move(temp,journal);
                     }
                     finally { if (File.Exists(temp)) File.Delete(temp); }
-                    Write(exchange,baseline,true);
-                    Verify(Read(exchange),baseline,true);
-                    Program.Log("page06_marker_verified all_other_pages_match=yes");
+                    Write(exchange,baseline,true,length);
+                    Verify(Read(exchange),baseline,true,length);
+                    Program.Log(label+"_marker_verified all_other_pages_match=yes");
                 }
-                Write(exchange,baseline,false);
-                Verify(Read(exchange),baseline,false);
+                Write(exchange,baseline,false,length);
+                Verify(Read(exchange),baseline,false,length);
                 File.Delete(journal);
-                Program.Log("page06_restored full_readback_match=yes");
+                Program.Log(label+"_restored full_readback_match=yes");
                 return 0;
             }
             finally { Array.Clear(initial,0,initial.Length); Array.Clear(baseline,0,baseline.Length); }

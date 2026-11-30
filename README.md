@@ -1,6 +1,6 @@
 # ProMiibo
 
-ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. Firmware 2.1.4 replied to both firmware and NFC status queries over USB. BLE NFC, blank-tag reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The experimental CLI has read a physical amiibo and a blank tag and verified a reversible page-06 write on one blank tag using firmware 2.1.4 over USB. BLE NFC, integrated amiibo writing, a GUI and Switch 2 acceptance remain pending. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
 
 ## First run
 
@@ -33,10 +33,10 @@ See [research](docs/research.md), [protocol](docs/protocol.md), [architecture](d
 
 Use `ble-scan` for experimental passive Pro 2 advertisement detection on Windows. GATT command transport and NFC remain unverified.
 
-Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. One operator-placed tag was detected with a seven-byte UID. Chip identification and memory access remain unverified.
+Run `discover` with a blank NTAG215 held over the logo to exercise bounded USB NFC polling. Scan commands were acknowledged on firmware 2.1.4. One operator-placed tag was detected with a seven-byte UID. GET_VERSION chip identification remains unverified.
 
-Use `inspect` with a blank tag held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. On firmware 2.1.4 a physical amiibo returned 540 bytes across 135 pages with matching UID and check bytes. The blank tag returned status 07 48 before buffer retrieval.
+Use `inspect` with an amiibo held on the logo to test read-only page access. The command keeps the image in memory and logs only structural observations. On firmware 2.1.4 a physical amiibo returned 540 bytes across 135 pages with matching UID and check bytes. The blank tag returned status 07 48 before buffer retrieval.
 
 Use `inspect-blank` to request the same 135 pages without figure-password processing. Firmware 2.1.4 returned all 135 pages on the operator-provided blank tag in this mode. Use check-blank for a read-only comparison of two scans and a conservative blank-memory profile.
 
-The experimental test-page06 command writes and restores one ordinary user page on a verified empty trial tag. This command is pending its first physical write test. See [test procedure and interruption recovery](docs/testing.md).
+The experimental test-page06 command writes and restores one ordinary user page on a verified empty trial tag. In the first physical test, only the four marker bytes differed and all 540 readable bytes matched after restoration. The two-page test-pages06-07 trial awaits hardware validation. See [test procedure and interruption recovery](docs/testing.md).
