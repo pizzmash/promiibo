@@ -1,0 +1,32 @@
+# ProMiibo
+
+ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The current executable is a read-only USB diagnostic CLI. BLE, RF reads, tag writing, a GUI and Switch 2 acceptance remain hardware milestones. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+
+## First run
+
+Unpack the CLI package and connect one controller with a USB data cable. Leave tags off the controller. In PowerShell run:
+
+```powershell
+.\ProMiibo.Cli.exe scan
+.\ProMiibo.Cli.exe probe
+.\ProMiibo.Cli.exe status
+```
+
+Probe reads firmware information. Status repeats the firmware check before requesting NFC status. USB command access requires WinUSB on vendor interface MI_01. Discovery can report a controller with a different driver. Retain the sanitized output. See [hardware testing](docs/testing.md) in the source checkout.
+
+## Build and verify
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\hardware-test.ps1
+```
+
+Requires the Windows x64 .NET Framework 4.x compiler and runtime. Build only with scripts/build.ps1. The binary is dist/ProMiibo.Cli.exe. The Windows CI workflow packages this executable and notices into a ZIP suitable for a manually approved GitHub Release.
+
+For offline verification, supply a trusted local Windows build of amiitool and your own 160-byte combined key file and 540-byte physical dump. ProMiibo checks record structure and UID check bytes, invokes strict HMAC verification and discards the plaintext. This path runs independently of USB.
+
+```powershell
+.\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin" "D:\tools\amiitool.exe"
+```
+
+See [research](docs/research.md), [protocol](docs/protocol.md), [architecture](docs/architecture.md), [progress](docs/progress.md) and [日本語](README.ja.md).

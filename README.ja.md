@@ -1,0 +1,34 @@
+# ProMiibo
+
+純正Nintendo Switch 2 ProコントローラーでNTAG215を読み書きすることを目指す、Windows 11 x64向けの非公式プロジェクトです。任天堂との提携関係はありません。正当に利用できるデータのみを対象とします。
+
+現段階のexeはUSB通信を確認するCLIです。コントローラー列挙、ファームウェア照会、NFC状態照会を実装しています。コントローラーからの応答、タグ検出・読み書き、BLE通信、Switch 2での認識は実機検証待ちです。GUIは読み書きの実機検証後に開発します。
+
+## 初回の実機確認
+
+ソース一式がある場合は、純正コントローラー1台をデータ転送対応USBケーブルで直結し、タグを離した状態で次を実行してください。ペアリングやボタン操作は不要です。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\hardware-test.ps1
+```
+
+配布用CLIのZIPを使用する場合は展開し、PowerShellで以下を実行します。
+
+```powershell
+.\ProMiibo.Cli.exe scan
+.\ProMiibo.Cli.exe status
+```
+
+scanはWindows上に存在するUSBデバイスからVID 057E・PID 2069を探します。statusはファームウェア照会が成功した場合にNFC状態を照会します。コマンド通信にはMI_01のWinUSBドライバーが必要です。初回は現在のドライバー構成で取得した結果を共有してください。スクリプトで生成したlogs内のログには、コマンド、応答ヘッダー、時刻、エラーが記録されます。
+
+## ファイル検証とビルド
+
+verifyは利用者が指定する鍵・540バイトのダンプと信頼できるWindows版amiitoolを使って、タグに触れずにファイルを検証します。書式とUIDチェックバイトを確認し、amiitoolの認証結果を表示します。復号データは保存しません。鍵・ダンプ・amiitoolは同梱していません。
+
+```powershell
+.\dist\ProMiibo.Cli.exe verify "D:\private\key_retail.bin" "D:\private\tag.bin" "D:\tools\amiitool.exe"
+powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
+```
+
+ビルドにはWindowsの64ビット.NET Framework 4.xコンパイラーを使います。出力先はdistです。[調査結果](docs/research.md)・[進捗](docs/progress.md)・[実機検証項目](docs/testing.md)も参照してください。

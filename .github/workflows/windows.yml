@@ -1,0 +1,19 @@
+name: Windows CLI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: powershell
+        run: ./scripts/test.ps1
+      - name: Package CLI
+        shell: powershell
+        run: Compress-Archive -Path dist/ProMiibo.Cli.exe,LICENSE,THIRD_PARTY_NOTICES.md,README.md,README.ja.md,docs -DestinationPath dist/ProMiibo-windows-cli.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProMiibo-windows-cli
+          path: dist/ProMiibo-windows-cli.zip
