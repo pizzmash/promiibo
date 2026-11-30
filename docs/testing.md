@@ -18,3 +18,7 @@ Only after read validation, test a single reversible page, verify it, rewrite an
 ## Controlled status comparison
 
 Run dist/ProMiibo.Cli.exe compare in an interactive PowerShell session. At each prompt perform the indicated action, then press Enter and keep the position until the next prompt. The same USB session takes three status samples in each operator-labelled phase. Only payload equality against the first sample is reported. If all samples match, this status query alone did not expose a transition during the run. If they differ, check repeatability before assigning RF meaning.
+
+## BLE discovery
+
+Enable Bluetooth on the PC, unplug the controller, run dist/ProMiibo.Cli.exe ble-scan and hold SYNC for at least one second. Leave the tag aside. This 30-second passive scan checks manufacturer ID 0553 and the Pro 2 vendor/product prefix inside the manufacturer data. It reports only a match, a timeout without a match, or a scan error. No pairing, address logging or GATT operation occurs.

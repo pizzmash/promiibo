@@ -32,3 +32,5 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
 ```
 
 ビルドにはWindowsの64ビット.NET Framework 4.xコンパイラーを使います。出力先はdistです。[調査結果](docs/research.md)・[進捗](docs/progress.md)・[実機検証項目](docs/testing.md)も参照してください。
+
+USBでタグの有無を比較したところ、9回とも同じ応答でした。BLEの広告検出は、USBを外してBluetoothを有効にし、PowerShellで ` .\dist\ProMiibo.Cli.exe ble-scan ` を実行してSYNCボタンを1秒以上押すと検証できます。

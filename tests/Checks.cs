@@ -38,6 +38,11 @@ internal static class Checks
         Assert(!Protocol.UserPages(3,2) && !Protocol.UserPages(129,2) &&
             !Protocol.UserPages(4,int.MaxValue) && !Protocol.UserPages(4,0),"protected range or overflow");
         for (int page=130; page<=134; page++) Assert(!Protocol.UserPages(page,1),"excluded page " + page);
+        byte[] advert = {1,0,3,0x7e,5,0x69,0x20};
+        Assert(Ble.Pro2(0x0553,advert),"Pro 2 advertisement");
+        Assert(!Ble.Pro2(0x0553,new byte[6]) && !Ble.Pro2(0,advert),"truncated or foreign advertisement");
+        advert[5] = 0x66;
+        Assert(!Ble.Pro2(0x0553,advert),"other Switch 2 controller");
         var keys = new byte[160];
         keys[16] = keys[96] = 1;
         Assert(Files.Keys(keys) && !Files.Keys(new byte[159]),"key records and length");

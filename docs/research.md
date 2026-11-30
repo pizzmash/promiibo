@@ -36,3 +36,7 @@ Static and dynamic locks can permanently prevent later writes. Password protecti
 ## Implementation choice
 
 C# and the Windows .NET Framework compiler build a small Windows executable without restoring packages. Configuration Manager and WinUSB expose native device identity, descriptors, transfer results and timeouts. This avoids bundling libusb or requiring Python on the target PC and can also support a later asynchronous desktop GUI. A driver associated with the vendor interface remains a prerequisite for command traffic. [WinUSB guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/using-winusb-api-to-communicate-with-a-usb-device)
+
+## Transport reassessment after the USB comparison
+
+Nintendo documents disabled NFC touchpoint operation when wired Pro Controller communication is enabled on the console. This makes BLE a priority for the next host-side experiment. Whether custom USB host commands can activate RF remains open. The published command table labels 01/03 and 01/04 unknown, and the upstream capture inventory has no specifically identified Pro 2 NFC session. No RF initialization sequence has been verified. [Nintendo support](https://www.nintendo.com/en-gb/Support/Troubleshooting/Error-Code-2115-0096-1511434.html), [capture inventory](https://github.com/ndeadly/switch2_controller_research/tree/a3306b473acff0d6844fb1e288883a3940df0baf/captures)

@@ -30,3 +30,5 @@ For offline verification, supply a trusted local Windows build of amiitool and y
 ```
 
 See [research](docs/research.md), [protocol](docs/protocol.md), [architecture](docs/architecture.md), [progress](docs/progress.md) and [日本語](README.ja.md).
+
+Use `ble-scan` for experimental passive Pro 2 advertisement detection on Windows. GATT command transport and NFC remain unverified.
