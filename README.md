@@ -1,8 +1,12 @@
 # ProMiibo
 
-ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The experimental CLI has read a physical amiibo and a blank tag and verified a reversible page-06 write on one blank tag using firmware 2.1.4 over USB. BLE NFC, integrated amiibo writing, a GUI and Switch 2 acceptance remain pending. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
+ProMiibo investigates use of a genuine Nintendo Switch 2 Pro Controller as an NTAG215 reader/writer on Windows 11 x64. The experimental CLI has read a physical amiibo and a blank tag and verified a reversible page-06 write on one blank tag using firmware 2.1.4 over USB. The Japanese Windows GUI supports verification, read-only preparation and reversible test writes. BLE NFC, integrated amiibo writing and Switch 2 acceptance remain pending. This independent project is unaffiliated with Nintendo. Use only data you are entitled to use.
 
-## First run
+## Windows GUI
+
+Extract the entire release ZIP and open ProMiibo.exe. Choose the combined key file and a full 540-byte figure image. ファイルを検証 verifies them offline; 書き込み前の照合 reads a blank tag and checks the prepared image in memory. The separate test-write action is for an empty trial tag only.
+
+## CLI first run
 
 Unpack the CLI package and connect one controller with a USB data cable. Leave tags off the controller. In PowerShell run:
 

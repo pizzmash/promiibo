@@ -6,9 +6,9 @@
 | CLI, executable and offline tests | Built on Windows. Local scan returned zero matching present USB nodes. |
 | USB exchange | 2026-11-30 hardware run: MI_01, Microsoft WinUSB, bulk IN 82 / OUT 02 (hex). Firmware 2.1.4 replied with 20 bytes, NFC status with 69 bytes, both ACK F8. |
 | RF initialization, detection, UID and memory | Detected physical tags and verified 540-byte reads from a blank tag and an amiibo via USB. |
-| Reversible tag writes | Verified single-page marker and restoration with full-image comparisons. |
-| File processing | Structural checks and optional external strict verifier implemented. Authentic key/dump verification not exercised. |
-| Integrated writes, console acceptance, GUI | Pending hardware milestones |
+| Reversible tag writes | Single-page and two-page markers restored with full-image comparisons; restored after operator-reported USB reconnect. |
+| File processing | Strict file verification and in-memory target-UID preparation tested with synthetic inputs. Real user files pending. |
+| Integrated writes, console acceptance, GUI | Japanese Windows GUI and read-only preparation available. Integrated amiibo writes and console acceptance pending. |
 
 USB compare on firmware 2.1.4 returned nine identical 61-byte status payloads across baseline, tag placed and tag removed (three samples per phase, 69 bytes including header, ACK F8). No tag transition was observable in this experiment. Next milestone: establish USB NFC session initialization and polling from a known-good wired Pro 2 transaction. BLE scanning is optional. Record even unsuccessful replies and driver binding. No irreversible operation approved or attempted. CI workflow is prepared for GitHub. Remote execution and release publication have not occurred.
 
@@ -43,3 +43,7 @@ At 10:41:39 UTC test-page06 committed the marker and reached 05 00. Independent 
 At 10:43:53 UTC the operator-provided blank tag reached write state 05 00 for the two-page marker and restoration. Full readback verified only pages 06 and 07 differed at the marker step; all 540 bytes matched baseline after restoration. Final stop acknowledged. Separately, the packaged upstream r2 verifier accepted a freshly packed synthetic image and rejected a byte flip inside its authenticated contents. No real credentials or amiibo input files were used for that test.
 
 The next hardware exercise is recovery across a real USB disconnect between verified writes. pause-page06 stops after independently verifying the page-06 marker and leaves a pending recovery fingerprint. The operator may then remove the tag and disconnect the controller. After reconnect and presenting the same blank trial tag, test-page06 must restore and verify the entire baseline.
+
+On 2026-11-30 a controlled interruption left a verified four-byte marker on page 06 and closed the original process. After the operator reconnected and re-presented the tag, recovery committed its original content, verified all 540 readable bytes and removed the recovery record. This was a between-transaction reconnect, not an unplug during an RF write.
+
+The GUI has file selection, offline authentication, read-only target preparation, controller and tag status, a reversible test-page write, activity display and exportable diagnostics. prepare uses the upstream verifier in strict mode, updates the UID and check bytes in its internal layout, packs, decrypts and authenticates again, and compares the plaintext outside the recomputed HMACs. Its output is a count of changed user pages. All tag data sent by prepare is read-only. Physical lock configuration, personalization, integrated amiibo write and console acceptance are pending separate validation and approval for irreversible actions.

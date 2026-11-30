@@ -158,8 +158,24 @@ internal static class Checks
             if (Directory.Exists(dir)) Directory.Delete(dir);
         }
     }
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length==1 && args[0]=="--amiitool")
+        {
+            var syntheticKeys = new byte[160];
+            syntheticKeys[16]=65; syntheticKeys[96]=66; syntheticKeys[0]=1; syntheticKeys[80]=2;
+            var plain = new byte[540];
+            for (int i=0x30;i<0x1b4;i++) plain[i]=(byte)i;
+            plain[0x1d4]=4; plain[0x1d7]=140;
+            var packed=AmiiboPlan.Transform(true,syntheticKeys,plain);
+            var target=new byte[540]; target[0]=4; target[1]=9; target[3]=133;
+            target[12]=225; target[13]=16; target[14]=62; target[527]=255;
+            Assert(AmiiboPlan.Compare(syntheticKeys,packed,target)>0,"prepare for a different UID and reauthenticate");
+            packed[160]^=1;
+            try { AmiiboPlan.Compare(syntheticKeys,packed,target); throw new Exception("Tamper accepted"); }
+            catch (InvalidDataException) { Assert(true,"preparation rejects tampering"); }
+            return 0;
+        }
         Assert(BitConverter.ToString(Protocol.Request(false)) == "10-91-00-01-00-00-00-00","firmware request");
         Assert(BitConverter.ToString(Protocol.Request(true)) == "01-91-00-05-00-00-00-00","status request");
         var fw = new byte[] {16,1,0,1,0,248,0,0,2,3,4,2,0,0,0,0};

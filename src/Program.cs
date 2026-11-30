@@ -5,9 +5,12 @@ using System.Linq;
 
 internal static class Program
 {
+    internal static Action<string> DisplayLog { get; set; }
     public static void Log(string message)
     {
-        Console.WriteLine(DateTime.UtcNow.ToString("O") + " " + message);
+        string line=DateTime.UtcNow.ToString("O") + " " + message;
+        Console.WriteLine(line);
+        if (DisplayLog!=null) DisplayLog(line);
     }
     public static string UsbError(int code)
     {
@@ -19,14 +22,15 @@ internal static class Program
             default: return "usb_error";
         }
     }
-    static int Main(string[] args)
+    internal static int Main(string[] args)
     {
         if (args.Length == 3 && args[0] == "verify")
-            return Files.Verify(args[1],args[2],Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"amiitool","amiitool.exe"));
+            return AmiiboPlan.VerifyFiles(args[1],args[2]);
         if (args.Length == 4 && args[0] == "verify") return Files.Verify(args[1],args[2],args[3]);
-        if (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","ble-scan"}.Contains(args[0]))
+        bool prepare=args.Length==3 && args[0]=="prepare";
+        if (!prepare && (args.Length != 1 || !new[] {"scan","probe","status","compare","discover","inspect","inspect-header","inspect-blank","check-blank","probe-prepare","probe-stage","test-page06","test-pages06-07","pause-page06","ble-scan"}.Contains(args[0])))
         {
-            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | ble-scan | verify <keys> <dump> [trusted-amiitool.exe]");
+            Console.WriteLine("Usage: ProMiibo.Cli.exe scan | probe | status | compare | discover | inspect | inspect-header | inspect-blank | check-blank | probe-prepare | probe-stage | test-page06 | test-pages06-07 | pause-page06 | ble-scan | prepare <keys> <dump> | verify <keys> <dump> [trusted-amiitool.exe]");
             return args.Length == 1 && args[0] == "--help" ? 0 : 2;
         }
         try
@@ -49,6 +53,7 @@ internal static class Program
                 if (args[0] == "status") Query(usb.Exchange, true);
                 switch (args[0])
                 {
+                    case "prepare": return AmiiboPlan.Prepare(usb.Exchange,args[1],args[2]);
                     case "discover": return Discovery.Run(usb.Exchange);
                     case "inspect": return Discovery.Run(usb.Exchange,ReadMode.Amiibo);
                     case "inspect-header": return Discovery.Run(usb.Exchange,ReadMode.AmiiboHeader);
